@@ -1,0 +1,13 @@
+featues
+-- general
+--- connect to friends, create group, join groups, send invites
+--- create anonymous chat rooms, where people without signing in can also come with temp. usernames
+--- sign in with emails and oauth
+--- send text, media and voice recordings
+--- video and voice calls
+
+-- security
+--- rate limiter from scratch
+--- end-to-end encryption
+--- and all the other ones
+
