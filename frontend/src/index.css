@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin "tailwind-scrollbar";
 
 :root {
   /* Background colors  */
@@ -11,6 +12,7 @@
   --gray-3: #333333;
   --gray-4: #999999;
   --gray-5: #858585;
+  --gray-6: #444444;
 }
 
 html {
@@ -20,4 +22,44 @@ html {
 body {
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
   color: white;
+}
+
+.loader {
+  width: 36px; /* was 60px */
+  aspect-ratio: 2;
+  --_g: no-repeat radial-gradient(circle closest-side, #fff 90%, #0000);
+  background:
+    var(--_g) 0% 50%,
+    var(--_g) 50% 50%,
+    var(--_g) 100% 50%;
+  background-size: calc(100% / 3) 50%;
+  animation: l3 1.5s infinite linear;
+  transform: translateY(5px);
+}
+
+@keyframes l3 {
+  20% {
+    background-position:
+      0% 15%,
+      50% 50%,
+      100% 50%;
+  }
+  40% {
+    background-position:
+      0% 85%,
+      50% 15%,
+      100% 50%;
+  }
+  60% {
+    background-position:
+      0% 50%,
+      50% 85%,
+      100% 15%;
+  }
+  80% {
+    background-position:
+      0% 50%,
+      50% 50%,
+      100% 85%;
+  }
 }
