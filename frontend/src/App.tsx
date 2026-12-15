@@ -1,33 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useRef, useEffect } from 'react';
-
-type Contact = {
-  id: number;
-  username: string;
-  previousMessage: string;
-  color: string;
-};
-
-const contacts: Contact[] = [
-  {
-    id: 1,
-    username: 'Ronak2',
-    previousMessage: 'Hi, how are you ...',
-    color: 'text-white',
-  },
-  {
-    id: 2,
-    username: 'Rahul',
-    previousMessage: 'bhai you photo dai de',
-    color: 'text-blue-500',
-  },
-  {
-    id: 3,
-    username: 'Didi',
-    previousMessage: 'kya kaar rha tha',
-    color: 'text-green-400',
-  },
-];
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 
 type Message = {
   id: number;
@@ -35,94 +7,394 @@ type Message = {
   self: boolean;
 };
 
-const messages: Message[] = [
-  { id: 1, message: 'Bhai kya kar raha hai?', self: false },
+type Contact = {
+  id: number;
+  username: string;
+  color: string;
+  messages: Message[];
+};
+
+const contacts: Contact[] = [
+  {
+    id: 0,
+    username: 'Ronak2',
+    color: 'text-pink-400',
+    messages: [
+      { id: 1, message: 'Bhai kya kar raha hai?', self: false },
+      {
+        id: 2,
+        message: 'Kuch nahi bhai, bas laptop leke baitha hu 😂',
+        self: true,
+      },
+      {
+        id: 3,
+        message: 'Fir se coding? Thoda break bhi le liya kar.',
+        self: false,
+      },
+      {
+        id: 4,
+        message: 'Project complete karna hai bhai, deadline aa rahi hai 💀',
+        self: true,
+      },
+      { id: 5, message: 'Konsa project bana raha hai ab?', self: false },
+      { id: 6, message: 'Ek messaging app bana raha hu.', self: true },
+      {
+        id: 7,
+        message: 'WhatsApp jaisa but kuch extra features ke saath.',
+        self: true,
+      },
+      { id: 8, message: 'Are wahh! Kab launch kar raha hai?', self: false },
+      { id: 9, message: 'Pehle complete toh ho jaane de bhai 😭', self: true },
+      {
+        id: 10,
+        message: 'Hahaha, waise kal college aa raha hai?',
+        self: false,
+      },
+      {
+        id: 11,
+        message: 'Haan bhai, subah wali class attend karni padegi.',
+        self: true,
+      },
+      { id: 12, message: 'Notes le aana apne.', self: false },
+      { id: 13, message: 'Meri toh aadhi classes miss ho gayi.', self: false },
+      { id: 14, message: 'Bhai tu kab sudhrega 😂', self: true },
+      { id: 15, message: 'Jab attendance 75% ho jayegi tab 💀', self: false },
+      { id: 16, message: 'Sapne dekhna band kar aur padhai kar.', self: true },
+      { id: 17, message: 'Chal chhod, canteen chalega kal?', self: false },
+      {
+        id: 18,
+        message: 'Samosa meri taraf se nahi milega bata raha hu.',
+        self: true,
+      },
+      {
+        id: 19,
+        message: 'Koi na, chai toh pila hi sakta hai dost ko ☕',
+        self: false,
+      },
+      { id: 20, message: 'Dekhenge bhai 😂', self: true },
+      {
+        id: 21,
+        message:
+          'Waise ek baat bata, tu jo React seekh raha tha usme routing samajh aa gayi kya?',
+        self: false,
+      },
+      {
+        id: 22,
+        message: 'Haan bhai, React Router use kar raha hu.',
+        self: true,
+      },
+      {
+        id: 23,
+        message:
+          'Abhi nested routes aur protected routes implement karne hain.',
+        self: true,
+      },
+      { id: 24, message: 'Mujhe bhi seekhna hai yaar.', self: false },
+      {
+        id: 25,
+        message: 'Abhi tak toh bas components aur props tak hi pahucha hu.',
+        self: false,
+      },
+      {
+        id: 26,
+        message:
+          'Arey koi nahi, ek baar projects banana start karega na toh khud samajh aane lagega.',
+        self: true,
+      },
+      { id: 27, message: 'Documentation bhi padhte rehna.', self: true },
+      {
+        id: 28,
+        message: 'Tu ek baar apna project GitHub pe daal dena, dekhunga.',
+        self: false,
+      },
+      {
+        id: 29,
+        message: 'Haan bhai, abhi UI complete kar raha hu.',
+        self: true,
+      },
+      {
+        id: 30,
+        message:
+          'Backend aur socket integration ke baad proper README bhi likhunga.',
+        self: true,
+      },
+      {
+        id: 31,
+        message: 'Bhai itna sab kar raha hai, internship bhi dhundh le ab 😂',
+        self: false,
+      },
+      { id: 32, message: 'Wahi plan hai bhai.', self: true },
+      {
+        id: 33,
+        message: 'Pehle DSA aur projects thode strong kar leta hu.',
+        self: true,
+      },
+      {
+        id: 34,
+        message:
+          'Second year khatam hone se pehle apply karna start kar dunga.',
+        self: true,
+      },
+      {
+        id: 35,
+        message: 'Sahi hai bhai, milke preparation karenge kabhi.',
+        self: false,
+      },
+      { id: 36, message: 'Done bhai 🤝', self: true },
+    ],
+  },
+  {
+    id: 1,
+    username: 'Rahul',
+    color: 'text-white',
+    messages: [
+      { id: 1, message: 'Bhai you photo dai de 😂', self: false },
+      { id: 2, message: 'Konsi photo bhai?', self: true },
+      { id: 3, message: 'Arey jo kal fest mein li thi.', self: false },
+      { id: 4, message: 'Ruk bhai gallery mein dhundta hu.', self: true },
+      { id: 5, message: 'Jaldi bhej, status lagana hai.', self: false },
+      { id: 6, message: 'Bhai 500 photos hain, thoda time de 💀', self: true },
+      { id: 7, message: 'Itna kya photo kheechta rehta hai?', self: false },
+      { id: 8, message: 'Memories collect kar raha hu bhai 😭', self: true },
+      { id: 9, message: 'Haan haan philosopher 😂', self: false },
+      { id: 10, message: 'Mil gayi, bhej raha hu.', self: true },
+      { id: 11, message: 'Arey mast hai bhai 🔥', self: false },
+      { id: 12, message: 'Ab treat de iska.', self: true },
+      { id: 13, message: 'Photo meri hai, treat tu dega? 😂', self: false },
+      { id: 14, message: 'Dosti mein sab chalta hai bhai.', self: true },
+      { id: 15, message: 'Kal library aa raha hai kya?', self: false },
+      { id: 16, message: 'Haan, assignment complete karna hai.', self: true },
+      { id: 17, message: 'Chal fir saath mein baithenge.', self: false },
+      {
+        id: 18,
+        message:
+          'Waise bhai kal jo assignment submit karna hai uska format pata hai kya?',
+        self: false,
+      },
+      {
+        id: 19,
+        message: 'Maine group mein dekha tha but kuch samajh nahi aaya.',
+        self: false,
+      },
+      { id: 20, message: 'Haan maine dekha hai.', self: true },
+      { id: 21, message: 'Pehle cover page banana hai.', self: true },
+      {
+        id: 22,
+        message:
+          'Uske baad questions ke answers proper headings ke saath likhne hain.',
+        self: true,
+      },
+      {
+        id: 23,
+        message: 'Bhai mereko toh abhi start bhi karna hai 😂',
+        self: false,
+      },
+      {
+        id: 24,
+        message: 'Aur tu bol raha hai format bhi bana liya.',
+        self: false,
+      },
+      {
+        id: 25,
+        message: 'Arey maine bhi abhi sirf first two questions kiye hain.',
+        self: true,
+      },
+      { id: 26, message: 'Baaki aaj raat ko karunga.', self: true },
+      {
+        id: 27,
+        message: 'Ek kaam karte hain, kal library mein milte hain.',
+        self: false,
+      },
+      { id: 28, message: 'Saath mein complete kar lenge.', self: false },
+      {
+        id: 29,
+        message: 'Waise bhi ghar pe baith ke kuch nahi ho raha.',
+        self: false,
+      },
+      { id: 30, message: 'Theek hai, 10 baje aa jaana.', self: true },
+      { id: 31, message: 'Lekin is baar late mat hona.', self: true },
+      {
+        id: 32,
+        message: 'Pichli baar aadha ghanta wait karwaya tha.',
+        self: true,
+      },
+      { id: 33, message: 'Bhai traffic tha 😭', self: false },
+      { id: 34, message: 'College ke andar traffic?', self: true },
+      { id: 35, message: 'Tu seedha hostel se uth ke aaya tha 😂', self: true },
+      {
+        id: 36,
+        message: 'Achha achha nahi hoga ab late, pakka 🤝',
+        self: false,
+      },
+      { id: 37, message: 'Chal dekhte hain.', self: true },
+      { id: 38, message: 'Aur apna laptop charger le aana.', self: true },
+      { id: 39, message: 'Mera charger roommate le gaya hai.', self: true },
+      { id: 40, message: 'Haan bhai, yaad rahega.', self: false },
+    ],
+  },
   {
     id: 2,
-    message: 'Kuch nahi bhai, bas laptop leke baitha hu 😂',
-    self: true,
+    username: 'Didi',
+    color: 'text-green-400',
+    messages: [
+      { id: 1, message: 'Kya kaar rha tha?', self: false },
+      { id: 2, message: 'Kuch nahi didi, coding kar raha tha.', self: true },
+      { id: 3, message: 'Khana khaya ya nahi?', self: false },
+      { id: 4, message: 'Haan didi, kha liya.', self: true },
+      { id: 5, message: 'Jhoot mat bol 😂', self: false },
+      { id: 6, message: 'Arey sach mein kha liya.', self: true },
+      { id: 7, message: 'Ghar pe sab kaise hain?', self: false },
+      { id: 8, message: 'Sab badhiya hain, aap batao?', self: true },
+      { id: 9, message: 'Yahan bhi sab theek hai.', self: false },
+      { id: 10, message: 'College kaisa chal raha hai?', self: false },
+      {
+        id: 11,
+        message: 'Badhiya hai didi, bas assignments bahut hain 😭',
+        self: true,
+      },
+      { id: 12, message: 'Padhai pe bhi dhyan diya kar.', self: false },
+      { id: 13, message: 'Haan didi, sab manage ho raha hai 😂', self: true },
+      { id: 14, message: 'Weekend pe ghar aa raha hai?', self: false },
+      { id: 15, message: 'Abhi toh plan nahi hai didi.', self: true },
+      { id: 16, message: 'Achha, apna dhyan rakhna.', self: false },
+      { id: 17, message: 'Ji didi ❤️', self: true },
+      {
+        id: 18,
+        message:
+          'Waise didi, college mein abhi exams aur project submissions dono chal rahe hain.',
+        self: true,
+      },
+      { id: 19, message: 'Toh thoda busy rahunga iss week.', self: true },
+      {
+        id: 20,
+        message: 'Haan koi baat nahi, bas apna khayal rakha kar.',
+        self: false,
+      },
+      { id: 21, message: 'Time pe khana kha lena.', self: false },
+      { id: 22, message: 'Aur raat bhar jagna mat.', self: false },
+      {
+        id: 23,
+        message: 'Haan didi, try kar raha hu routine maintain karne ka.',
+        self: true,
+      },
+      {
+        id: 24,
+        message: 'Lekin kabhi kabhi project ka kaam late ho jaata hai.',
+        self: true,
+      },
+      {
+        id: 25,
+        message: 'Project important hai lekin health bhi important hai.',
+        self: false,
+      },
+      {
+        id: 26,
+        message: 'Har cheez ke liye time manage karna seekh.',
+        self: false,
+      },
+      { id: 27, message: 'Bilkul didi, aap tension mat lo.', self: true },
+      {
+        id: 28,
+        message: 'Waise ghar pe sabko mera namaste bol dena.',
+        self: true,
+      },
+      { id: 29, message: 'Haan sabko bol dungi.', self: false },
+      {
+        id: 30,
+        message: 'Mummy bhi pooch rahi thi tere baare mein.',
+        self: false,
+      },
+      { id: 31, message: 'Achha, unko bolna sab badhiya hai.', self: true },
+      {
+        id: 32,
+        message:
+          'Main weekend pe call kar lunga aur thoda detail mein baat karunga.',
+        self: true,
+      },
+      {
+        id: 33,
+        message: 'Theek hai, aur paise khatam ho rahe ho toh bata dena.',
+        self: false,
+      },
+      {
+        id: 34,
+        message: 'Khud se manage karne ke chakkar mein bhooka mat rehna.',
+        self: false,
+      },
+      { id: 35, message: 'Arey nahi didi, abhi toh hain.', self: true },
+      { id: 36, message: 'Zarurat padegi toh bata dunga.', self: true },
+      { id: 37, message: 'Aap bas apna dhyan rakho.', self: true },
+      {
+        id: 38,
+        message: 'Achha baba, ab jaa aur padhai kar 😂❤️',
+        self: false,
+      },
+      { id: 39, message: 'Ji madam, good night ❤️', self: true },
+    ],
   },
-  {
-    id: 3,
-    message: 'Fir se coding? Thoda break bhi le liya kar.',
-    self: false,
-  },
-  {
-    id: 4,
-    message: 'Project complete karna hai bhai, deadline aa rahi hai 💀',
-    self: true,
-  },
-  { id: 5, message: 'Konsa project bana raha hai ab?', self: false },
-  {
-    id: 6,
-    message:
-      'Ek messaging app bana raha hu, WhatsApp jaisa but kuch extra features ke saath.',
-    self: true,
-  },
-  { id: 7, message: 'Are wahh! Kab launch kar raha hai?', self: false },
-  { id: 8, message: 'Pehle complete toh ho jaane de bhai 😭', self: true },
-  { id: 9, message: 'Hahaha, waise kal college aa raha hai?', self: false },
-  {
-    id: 10,
-    message: 'Haan bhai, subah wali class attend karni padegi.',
-    self: true,
-  },
-  {
-    id: 11,
-    message: 'Notes le aana apne, meri toh aadhi classes miss ho gayi.',
-    self: false,
-  },
-  { id: 12, message: 'Bhai tu kab sudhrega 😂', self: true },
-  { id: 13, message: 'Jab attendance 75% ho jayegi tab 💀', self: false },
-  { id: 14, message: 'Sapne dekhna band kar aur padhai kar.', self: true },
-  { id: 15, message: 'Chal chhod, canteen chalega kal?', self: false },
-  {
-    id: 16,
-    message: 'Samosa meri taraf se nahi milega bata raha hu.',
-    self: true,
-  },
-  {
-    id: 17,
-    message: 'Koi na, chai toh pila hi sakta hai dost ko ☕',
-    self: false,
-  },
-  { id: 18, message: 'Dekhenge bhai 😂', self: true },
 ];
 
 function App() {
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
+  const [currContact, setCurrContact] = useState<number>(0);
+  const [contactSearch, setContactSearch] = useState<string>('');
+
+  function isUserLastMesssage(message: Message): boolean {
+    if (message.id === contacts[currContact].messages.length) return true;
+    return message.self !== contacts[currContact].messages[message.id].self;
+  }
+
+  const chatsContainerRef = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    const el = chatsContainerRef.current;
+    if (!el) return;
+
+    el.scrollTop = el.scrollHeight;
+  }, [currContact]);
 
   return (
     <div className="bg-(--bg) w-full h-screen flex min-w-0">
       <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-104 border-r border-(--gray-6)">
         <div className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</div>
-        <form className="bg-(--gray-1) ml-9 mr-9 my-5 flex items-center gap-2 py-2 px-3 rounded-full text-(--gray-4)">
+        <form className="bg-(--gray-1) mx-8 mt-5 mb-8 flex items-center gap-2 py-3 px-4 rounded-full text-(--gray-4)">
           <ion-icon name="search-outline" className="text-3xl"></ion-icon>
           <input
             type="text"
-            placeholder="Search your chats"
+            placeholder="Search your contacts"
+            onChange={(e) => setContactSearch(e.target.value)}
             className="text-2xl text-white flex-1 outline-none border-none"
           ></input>
         </form>
         <ul className="flex-1 flex flex-col gap-4">
-          {contacts.map((contact) => (
-            <li
-              key={contact.id}
-              className="flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:bg-(--gray-1) hover:cursor-pointer"
-            >
-              <ion-icon
-                name="person-circle"
-                className={`text-7xl ${contact.color}`}
-              ></ion-icon>
+          <AnimatePresence mode="popLayout">
+            {contacts.map(
+              (contact) =>
+                contact.username.toLowerCase().startsWith(contactSearch) && (
+                  <motion.li
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 15 }}
+                    key={contact.id}
+                    onClick={() => setCurrContact(contact.id)}
+                    className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer ${contact.id === currContact ? 'bg-[#5858a9]' : 'hover:bg-(--gray-1)'}`}
+                  >
+                    <ion-icon
+                      name="person-circle"
+                      className={`text-7xl shrink-0 ${contact.color}`}
+                    ></ion-icon>
 
-              <div className="flex flex-col">
-                <span className="text-2xl">{contact.username}</span>
-                <span className="text-lg font-extralight">
-                  {contact.previousMessage}
-                </span>
-              </div>
-            </li>
-          ))}
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-2xl">{contact.username}</span>
+                      <span className="text-lg font-extralight truncate">
+                        {contact.messages.findLast((m) => !m.self)?.message ??
+                          ''}
+                      </span>
+                    </div>
+                  </motion.li>
+                ),
+            )}
+          </AnimatePresence>
         </ul>
         <div className="ml-9 mr-9 my-7 py-2 px-3 flex items-center gap-4 rounded-2xl bg-(--gray-2) relative">
           <button className="flex items-center justify-center">
@@ -167,12 +439,14 @@ function App() {
       <div className="flex-1 relative flex flex-col min-w-0 min-h-0">
         <div className="bg-(--bg-dark) border-b border-(--gray-6) flex items-center p-4 pl-7">
           <div className="flex items-center flex-1 gap-5">
-            <button className="text-5xl hover:cursor-pointer">
-              <ion-icon name="person-circle" className="text-white"></ion-icon>
+            <button
+              className={`text-5xl hover:cursor-pointer ${contacts[currContact].color}`}
+            >
+              <ion-icon name="person-circle"></ion-icon>
             </button>
             <div className="flex flex-col justify-center">
               <span className="text-2xl hover:underline hover:cursor-pointer">
-                Rahul
+                {contacts[currContact].username}
               </span>
               <span className="text-lg font-light">Typing...</span>
             </div>
@@ -201,17 +475,20 @@ function App() {
             </motion.button>
           </div>
         </div>
-        <ul className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent">
-          {messages.map((message) => (
+        <ul
+          ref={chatsContainerRef}
+          className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent"
+        >
+          {contacts[currContact].messages.map((message) => (
             <li
               key={message.id}
-              className={`flex items-baseline gap-3 m-5 ${message.self ? 'flex-row-reverse' : ''}`}
+              className={`flex gap-3 m-5 my-4 ${message.self ? 'flex-row-reverse' : ''}`}
             >
-              <button
-                className={`text-4xl ${message.self ? 'text-purple-500' : 'text-white'}`}
+              <div
+                className={`text-4xl ${isUserLastMesssage(message) ? '' : 'invisible'} ${message.self ? 'text-purple-500' : 'text-white'}`}
               >
                 <ion-icon name="person-circle"></ion-icon>
-              </button>
+              </div>
               <div
                 className={`text-2xl text-black rounded-2xl p-2 px-4 max-w-[45%] ${message.self ? 'bg-purple-500' : 'bg-white'}`}
               >
@@ -220,9 +497,11 @@ function App() {
             </li>
           ))}
           <li className="flex items-baseline gap-3 m-5">
-            <button className="text-4xl text-white">
-              <ion-icon name="person-circle"></ion-icon>
-            </button>
+            <ion-icon
+              name="person-circle"
+              className="text-4xl text-white"
+            ></ion-icon>
+
             <div className="p-2 bg-transparent">
               <div className="loader"></div>
             </div>
