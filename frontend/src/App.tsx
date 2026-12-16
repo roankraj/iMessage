@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { io, Socket } from 'socket.io-client';
+import type { SubmitEvent } from 'react';
 
 type Message = {
   id: number;
@@ -339,6 +341,47 @@ function App() {
   const [currContact, setCurrContact] = useState<number>(0);
   const [contactSearch, setContactSearch] = useState<string>('');
   const [typing, setTyping] = useState<boolean>(false);
+  const [text, setText] = useState<string>('');
+  const [currMessages, setCurrMessages] = useState<Message[]>(
+    contacts[0].messages,
+  );
+
+  const socketRef = useRef<Socket | null>(null);
+  const currContactRef = useRef(currContact);
+
+  useEffect(() => {
+    currContactRef.current = currContact;
+  }, [currContact]);
+
+  useEffect(() => {
+    const socket = io('http://localhost:3000');
+    socketRef.current = socket;
+
+    socket.on('message', (msg: string) => {
+      const nextId: number =
+        (contacts[currContactRef.current].messages.at(-1)?.id ?? 0) + 1;
+      const newMessage: Message = {
+        id: nextId,
+        message: msg,
+        self: true,
+      };
+
+      contacts[currContactRef.current].messages.push(newMessage);
+      setCurrMessages((prev) => [...prev, newMessage]);
+    });
+
+    return () => {
+      socket.off('message');
+      socket.disconnect();
+    };
+  }, []);
+
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    socketRef.current?.emit('message', text);
+    setText('');
+  };
 
   function isUserLastMesssage(message: Message): boolean {
     if (message.id === contacts[currContact].messages.length) return true;
@@ -354,8 +397,15 @@ function App() {
     el.scrollTop = el.scrollHeight;
   }, [currContact]);
 
+  useLayoutEffect(() => {
+    const el = chatsContainerRef.current;
+    if (!el) return;
+
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, [currMessages]);
+
   return (
-    <div className="bg-(--bg) w-full h-screen flex min-w-0">
+    <div className="bg-(--bg) w-full h-screen flex min-w-0 relative">
       <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-104 border-r border-(--gray-6)">
         <div className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</div>
         <form className="bg-(--gray-1) mx-8 mt-5 mb-8 flex items-center gap-2 py-3 px-4 rounded-full text-(--gray-4)">
@@ -426,11 +476,17 @@ function App() {
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 className="flex flex-col gap-3 absolute bottom-full right-0 text-4xl bg-(--gray-2) text-(--gray-5) p-3 mb-3 rounded-lg"
               >
-                <button className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center">
+                <button className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center relative group">
+                  <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border">
+                    Create a group
+                  </span>
                   <ion-icon name="people"></ion-icon>
                 </button>
-                <button className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center">
+                <button className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center relative group">
                   <ion-icon name="person-add"></ion-icon>
+                  <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border">
+                    Add a friend
+                  </span>
                 </button>
               </motion.div>
             )}
@@ -526,8 +582,10 @@ function App() {
           >
             <ion-icon name="add-outline"></ion-icon>
           </motion.button>
-          <form className="flex-1 ml-4">
+          <form className="flex-1 ml-4" onSubmit={handleSubmit}>
             <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
               type="text"
               placeholder="Type a message"
               className="border-none outline-none"
@@ -541,6 +599,25 @@ function App() {
             <ion-icon name="mic-outline"></ion-icon>
           </motion.button>
         </div>
+      </div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-(--bg) border border-(--gray-2) rounded-2xll">
+        <div className="flex flex-col">
+          <div className="flex">
+            <ion-icon name="people-circle-outline"></ion-icon>
+            <div className="flex flex-col">
+              <span>Permanent Group</span>
+              <span>A normal group to chat with people</span>
+            </div>
+          </div>
+          <div className="flex">
+            <ion-icon name="time-outline"></ion-icon>
+            <div className="flex flex-col">
+              <span>Temporary Group</span>
+              <span>Will be deleted after everyone disconnects</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex"></div>
       </div>
     </div>
   );
