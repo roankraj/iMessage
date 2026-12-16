@@ -338,6 +338,7 @@ function App() {
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
   const [currContact, setCurrContact] = useState<number>(0);
   const [contactSearch, setContactSearch] = useState<string>('');
+  const [typing, setTyping] = useState<boolean>(false);
 
   function isUserLastMesssage(message: Message): boolean {
     if (message.id === contacts[currContact].messages.length) return true;
@@ -372,9 +373,9 @@ function App() {
               (contact) =>
                 contact.username.toLowerCase().startsWith(contactSearch) && (
                   <motion.li
-                    initial={{ opacity: 0, y: 15 }}
+                    initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 15 }}
+                    exit={{ opacity: 0, y: 5 }}
                     key={contact.id}
                     onClick={() => setCurrContact(contact.id)}
                     className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer ${contact.id === currContact ? 'bg-[#5858a9]' : 'hover:bg-(--gray-1)'}`}
@@ -448,13 +449,21 @@ function App() {
               <span className="text-2xl hover:underline hover:cursor-pointer">
                 {contacts[currContact].username}
               </span>
-              <span className="text-lg font-light">Typing...</span>
+
+              <motion.span
+                animate={{ opacity: typing ? 1 : 0, y: typing ? 0 : 2 }}
+                transition={{ duration: 0.3 }}
+                className="text-lg font-light"
+              >
+                Typing...
+              </motion.span>
             </div>
           </div>
           <div className="flex text-3xl items-center gap-8">
             <motion.button
               whileHover={{ scale: 1.15 }}
               transition={{ duration: 0.2 }}
+              // onClick={() => setTyping(!typing)}
               className="flex items-center justify-center hover:cursor-pointer"
             >
               <ion-icon name="call-outline"></ion-icon>
@@ -496,16 +505,18 @@ function App() {
               </div>
             </li>
           ))}
-          <li className="flex items-baseline gap-3 m-5">
-            <ion-icon
-              name="person-circle"
-              className="text-4xl text-white"
-            ></ion-icon>
+          {typing && (
+            <li className="flex items-baseline gap-3 m-5">
+              <ion-icon
+                name="person-circle"
+                className="text-4xl text-white"
+              ></ion-icon>
 
-            <div className="p-2 bg-transparent">
-              <div className="loader"></div>
-            </div>
-          </li>
+              <div className="p-2 bg-transparent">
+                <div className="loader"></div>
+              </div>
+            </li>
+          )}
         </ul>
         <div className="flex items-center w-[80%] bg-(--gray-3) rounded-full p-5 py-4 absolute bottom-10 left-1/2 -translate-x-1/2 text-2xl text-[#eeeeee]">
           <motion.button
