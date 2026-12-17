@@ -345,6 +345,11 @@ function App() {
   const [currMessages, setCurrMessages] = useState<Message[]>(
     contacts[0].messages,
   );
+  const [modal, setModal] = useState<boolean>(false);
+  const [createJoinGroupModal, setCreateJoinGroupModal] =
+    useState<boolean>(false);
+  const [createGroupModal, setCreateGroupModal] = useState<boolean>(false);
+  const [createJoin, setCreateJoin] = useState<number>(-1);
 
   const socketRef = useRef<Socket | null>(null);
   const currContactRef = useRef(currContact);
@@ -403,6 +408,16 @@ function App() {
 
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [currMessages]);
+
+  const handleCreateJoinNext = () => {
+    if (createJoin < 0 || createJoin > 1) return;
+    if (createJoin === 1) {
+      setCreateGroupModal(true);
+    }
+
+    setCreateJoinGroupModal(false);
+    setCreateJoin(-1);
+  };
 
   return (
     <div className="bg-(--bg) w-full h-screen flex min-w-0 relative">
@@ -476,15 +491,22 @@ function App() {
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 className="flex flex-col gap-3 absolute bottom-full right-0 text-4xl bg-(--gray-2) text-(--gray-5) p-3 mb-3 rounded-lg"
               >
-                <button className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center relative group">
-                  <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border">
-                    Create a group
+                <button
+                  className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center relative group"
+                  onClick={() => {
+                    setModal(true);
+                    setCreateJoinGroupModal(true);
+                    setShowAddPopup(false);
+                  }}
+                >
+                  <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border z-20">
+                    Create/ Join a group
                   </span>
                   <ion-icon name="people"></ion-icon>
                 </button>
                 <button className="hover:cursor-pointer hover:text-gray-300 flex items-center justify-center relative group">
                   <ion-icon name="person-add"></ion-icon>
-                  <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border">
+                  <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border z-20">
                     Add a friend
                   </span>
                 </button>
@@ -588,7 +610,7 @@ function App() {
               onChange={(e) => setText(e.target.value)}
               type="text"
               placeholder="Type a message"
-              className="border-none outline-none"
+              className="border-none outline-none w-full"
             ></input>
           </form>
           <motion.button
@@ -600,25 +622,132 @@ function App() {
           </motion.button>
         </div>
       </div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-(--bg) border border-(--gray-2) rounded-2xll">
-        <div className="flex flex-col">
-          <div className="flex">
-            <ion-icon name="people-circle-outline"></ion-icon>
-            <div className="flex flex-col">
-              <span>Permanent Group</span>
-              <span>A normal group to chat with people</span>
-            </div>
-          </div>
-          <div className="flex">
-            <ion-icon name="time-outline"></ion-icon>
-            <div className="flex flex-col">
-              <span>Temporary Group</span>
-              <span>Will be deleted after everyone disconnects</span>
-            </div>
-          </div>
-        </div>
-        <div className="flex"></div>
-      </div>
+
+      <AnimatePresence>
+        {modal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="w-full h-full bg-black/75 backdrop-blur-sm absolute flex items-center justify-center"
+          >
+            <AnimatePresence mode="popLayout">
+              {createJoinGroupModal && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pb-11 rounded-3xl w-[35%]"
+                >
+                  <div className="flex flex-col gap-8">
+                    <div
+                      onClick={() => setCreateJoin(0)}
+                      className={`flex items-center gap-10 bg-[#222222] p-10 py-6 pl-7 rounded-2xl hover:cursor-pointer ${createJoin === 0 ? 'bg-[rgb(80,80,163,0.4)] border-2 border-[#42429C]' : 'border-2 border-transparent hover:bg-[#2d2d2d]'}`}
+                    >
+                      <ion-icon
+                        name="enter-outline"
+                        className="text-8xl text-[#777777]"
+                      ></ion-icon>
+                      <div className="flex flex-col gap-2">
+                        <span className="text-4xl">Join Group</span>
+                        <span className="text-lg">Join a group with code</span>
+                      </div>
+                    </div>
+                    <div
+                      onClick={() => setCreateJoin(1)}
+                      className={`flex items-center gap-6 bg-[#222222] p-10 py-6 rounded-2xl hover:cursor-pointer ${createJoin === 1 ? 'bg-[rgb(80,80,163,0.4)] border-2 border-[#42429C]' : 'border-2 border-transparent hover:bg-[#2d2d2d]'}`}
+                    >
+                      <ion-icon
+                        name="create-outline"
+                        className="text-8xl text-[#777777]"
+                      ></ion-icon>
+                      <div className="flex flex-col gap-2">
+                        <span className="text-4xl">Create Group</span>
+                        <span className="text-lg">
+                          Create a permanent or temporary group
+                        </span>
+                      </div>
+                    </div>
+                    <div className="ml-auto flex items-center text-2xl gap-4">
+                      <button
+                        className="bg-[#222222] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#1e1e1e]"
+                        onClick={() => {
+                          setCreateJoinGroupModal(false);
+                          setModal(false);
+                          setCreateJoin(-1);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleCreateJoinNext}
+                        className="bg-[#3030E2] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#3636fa]"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence mode="popLayout">
+              {createGroupModal && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pb-11 rounded-3xl w-[35%]"
+                >
+                  <div className="flex flex-col gap-8">
+                    <div className="flex items-center gap-6 bg-[#222222] p-10 py-6 rounded-2xl hover:cursor-pointer hover:bg-[rgb(80,80,163,0.4)] border-2 border-transparent hover:border-[#42429C]">
+                      <ion-icon
+                        name="people-circle-outline"
+                        className="text-8xl text-[#777777]"
+                      ></ion-icon>
+                      <div className="flex flex-col gap-2">
+                        <span className="text-4xl">Permanent Group</span>
+                        <span className="text-lg">
+                          A normal group to chat with people
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-6 bg-[#222222] p-10 py-6 rounded-2xl hover:cursor-pointer hover:bg-[rgb(80,80,163,0.4)] border-2 border-transparent hover:border-[#42429C]">
+                      <ion-icon
+                        name="time-outline"
+                        className="text-8xl text-[#777777]"
+                      ></ion-icon>
+                      <div className="flex flex-col gap-2">
+                        <span className="text-4xl">Temporary Group</span>
+                        <span className="text-lg">
+                          Will be deleted after everyone disconnects
+                        </span>
+                      </div>
+                    </div>
+                    <div className="ml-auto flex items-center text-2xl gap-4">
+                      <button
+                        className="bg-[#222222] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#1e1e1e]"
+                        onClick={() => {
+                          setCreateGroupModal(false);
+                          setModal(false);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button className="bg-[#3030E2] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#2323a5]">
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
