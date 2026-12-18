@@ -2,6 +2,8 @@ import express from 'express';
 import { Server } from 'socket.io';
 import { createServer } from 'node:http';
 import app from './app.js';
+import mongoose from 'mongoose';
+import 'dotenv/config';
 
 const server = createServer(app);
 const io = new Server(server, {
@@ -14,4 +16,17 @@ io.on('connection', (socket) => {
   });
 });
 
-server.listen(3000, () => console.log('Running on port 3000'));
+const port: number = Number(process.env.PORT) || 3000;
+
+const db = process.env.MONGODB_URI_DEV || 'mongodb://127.0.0.1:27017/iMessage';
+
+mongoose
+  .connect(db)
+  .then(() => {
+    console.log('Database connected');
+    server.listen(port, () => console.log(`Running on port ${port}`));
+  })
+  .catch((err) => {
+    console.error('Database connection failed:', err.message);
+    process.exit(1);
+  });
