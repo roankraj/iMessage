@@ -20,6 +20,12 @@ const port: number = Number(process.env.PORT) || 3000;
 
 const db = process.env.MONGODB_URI_DEV || 'mongodb://127.0.0.1:27017/iMessage';
 
+// const db = process.env.MONGODB_URI!
+//   .replace('<db_password>', process.env.MONGODB_PASSWORD!)
+//   .replace('<db_username>', process.env.MONGODB_USERNAME!);
+
+if (!db) console.log('DB URI missing');
+
 mongoose
   .connect(db)
   .then(() => {

@@ -8,7 +8,7 @@ export const createUser = async (req: Request, res: Response) => {
 
     res.status(201).json({
       status: 'success',
-      data: { _id: user._id, username: user.username, email: user.email },
+      data: { id: user._id, username: user.username, email: user.email },
     });
   } catch (err) {
     res.status(500).json({
@@ -65,6 +65,69 @@ export const deleteUserById = async (req: Request, res: Response) => {
         error: 'User not found',
       });
     }
+
+    res.status(204).json({
+      status: 'success',
+      data: null,
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const addContact = async (req: Request, res: Response) => {
+  try {
+    const { contactId, userId } = req.body;
+
+    await Users.findByIdAndUpdate(userId, {
+      $addToSet: { contacts: contactId },
+    });
+
+    res.status(204).json({
+      status: 'success',
+      data: null,
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const getContacts = async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.body;
+
+    const me = await Users.findById(userId).populate(
+      'contacts',
+      'username email',
+    );
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        contacts: me?.contacts,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const deleteContact = async (req: Request, res: Response) => {
+  try {
+    const { userId, contactId } = req.body;
+
+    await Users.findByIdAndUpdate(userId, {
+      $pull: { contacts: contactId },
+    });
 
     res.status(204).json({
       status: 'success',

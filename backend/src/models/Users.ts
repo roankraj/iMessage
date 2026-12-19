@@ -7,6 +7,7 @@ export interface IUser {
   password: string;
   email: string;
   passwordUpdatedAt: Date;
+  contacts: mongoose.Schema.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +37,7 @@ const usersSchema = new mongoose.Schema<IUser>(
       type: Date,
       default: Date.now,
     },
+    contacts: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Users' }],
   },
   { timestamps: true },
 );
