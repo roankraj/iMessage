@@ -1,5 +1,41 @@
 import type { Request, Response } from 'express';
 import { Users } from '../models/Users.js';
+import bcrypt from 'bcrypt';
+
+import { sendToken } from './authController.js';
+
+export const login = async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Please provide both email and password',
+      });
+    }
+
+    const user = await Users.findOne({ email }).select('+password');
+
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Incorrect email or password',
+      });
+    }
+
+    sendToken(res, user._id.toString());
+
+    res.status(200).json({
+      status: 'success',
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
 
 export const createUser = async (req: Request, res: Response) => {
   try {
@@ -66,10 +102,7 @@ export const deleteUserById = async (req: Request, res: Response) => {
       });
     }
 
-    res.status(204).json({
-      status: 'success',
-      data: null,
-    });
+    res.status(204).send();
   } catch (err) {
     res.status(500).json({
       status: 'error',
@@ -80,16 +113,13 @@ export const deleteUserById = async (req: Request, res: Response) => {
 
 export const addContact = async (req: Request, res: Response) => {
   try {
-    const { contactId, userId } = req.body;
+    const { contactId } = req.body;
 
-    await Users.findByIdAndUpdate(userId, {
+    await Users.findByIdAndUpdate(req.userId, {
       $addToSet: { contacts: contactId },
     });
 
-    res.status(204).json({
-      status: 'success',
-      data: null,
-    });
+    res.status(204).send();
   } catch (err) {
     res.status(500).json({
       status: 'error',
@@ -100,9 +130,7 @@ export const addContact = async (req: Request, res: Response) => {
 
 export const getContacts = async (req: Request, res: Response) => {
   try {
-    const { userId } = req.body;
-
-    const me = await Users.findById(userId).populate(
+    const me = await Users.findById(req.userId).populate(
       'contacts',
       'username email',
     );
@@ -123,16 +151,13 @@ export const getContacts = async (req: Request, res: Response) => {
 
 export const deleteContact = async (req: Request, res: Response) => {
   try {
-    const { userId, contactId } = req.body;
+    const { contactId } = req.body;
 
-    await Users.findByIdAndUpdate(userId, {
+    await Users.findByIdAndUpdate(req.userId, {
       $pull: { contacts: contactId },
     });
 
-    res.status(204).json({
-      status: 'success',
-      data: null,
-    });
+    res.status(204).send();
   } catch (err) {
     res.status(500).json({
       status: 'error',

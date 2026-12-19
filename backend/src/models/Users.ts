@@ -6,8 +6,9 @@ export interface IUser {
   username: string;
   password: string;
   email: string;
-  passwordUpdatedAt: Date;
-  contacts: mongoose.Schema.Types.ObjectId[];
+  passwordChangedAt: Date;
+  contacts: mongoose.Types.ObjectId[];
+  role: 'user' | 'admin';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,11 +34,16 @@ const usersSchema = new mongoose.Schema<IUser>(
       trim: true,
       validate: [validator.isEmail, 'Please provide a valid email'],
     },
-    passwordUpdatedAt: {
+    passwordChangedAt: {
       type: Date,
       default: Date.now,
     },
     contacts: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Users' }],
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
   },
   { timestamps: true },
 );
@@ -46,7 +52,7 @@ usersSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
 
   this.password = await bcrypt.hash(this.password, 12);
-  this.passwordUpdatedAt = new Date();
+  this.passwordChangedAt = new Date();
 });
 
 export const Users = mongoose.model('Users', usersSchema);
