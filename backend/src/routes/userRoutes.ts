@@ -8,6 +8,7 @@ import {
   addContact,
   deleteContact,
   login,
+  logout,
 } from '../controllers/userController.js';
 
 import { protect, restrictTo } from '../controllers/authController.js';
@@ -15,6 +16,7 @@ import { protect, restrictTo } from '../controllers/authController.js';
 const router = express.Router();
 
 router.route('/login').post(login);
+router.route('/logout').post(logout);
 router.route('/').post(createUser); // createUser will be used by signup here for dev only
 
 router.use(protect);

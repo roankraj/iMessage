@@ -3,6 +3,17 @@ import { Users } from '../models/Users.js';
 import bcrypt from 'bcrypt';
 
 import { sendToken } from './authController.js';
+import { sendEmail } from '../util/email.js';
+
+export const signup = async (req: Request, res: Response) => {
+  try {
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
 
 export const login = async (req: Request, res: Response) => {
   try {
@@ -24,6 +35,25 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
+    //   try {
+    //     await sendEmail({
+    //       from: 'Ronak Raj <hello@ronak.io>',
+    //       to: user.email,
+    //       subject: 'Welcome to MyApp',
+    //       text: `Hi ${user.username} - logged in`,
+    //       html: `
+    //   <h2>Welcome, ${user.username}!</h2>
+    //   <p>Thanks for signing up.</p>
+    //   <a href="http://localhost:5173/login"
+    //      style="background:#4f46e5;color:#fff;padding:10px 16px;text-decoration:none;border-radius:6px;">
+    //     Log in
+    //   </a>
+    // `,
+    //     });
+    //   } catch (mailErr) {
+    //     console.log('Welcome email failed:', mailErr);
+    //   }
+
     sendToken(res, user._id.toString());
 
     res.status(200).json({
@@ -34,6 +64,15 @@ export const login = async (req: Request, res: Response) => {
       status: 'error',
       error: err,
     });
+  }
+};
+
+export const logout = (req: Request, res: Response) => {
+  try {
+    res.clearCookie('token');
+    res.status(200).json({ status: 'success' });
+  } catch (err) {
+    res.status(500).json({ status: 'error', err });
   }
 };
 

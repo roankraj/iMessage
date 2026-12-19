@@ -4,7 +4,7 @@ import { Users } from '../models/Users.js';
 
 export const sendToken = (res: Response, _id: string) => {
   const token = jwt.sign({ _id }, process.env.JWT_SECRET!, {
-    expiresIn: '7d',
+    expiresIn: '90d',
   });
 
   res.cookie('token', token, {
