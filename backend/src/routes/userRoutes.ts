@@ -9,6 +9,7 @@ import {
   deleteContact,
   login,
   logout,
+  signup,
 } from '../controllers/userController.js';
 
 import { protect, restrictTo } from '../controllers/authController.js';
@@ -17,11 +18,14 @@ const router = express.Router();
 
 router.route('/login').post(login);
 router.route('/logout').post(logout);
-router.route('/').post(createUser); // createUser will be used by signup here for dev only
+router.route('/signup').post(signup);
 
 router.use(protect);
 
-router.route('/').get(restrictTo('admin'), getAllUsers);
+router
+  .route('/')
+  .get(restrictTo('admin'), getAllUsers)
+  .post(restrictTo('admin'), createUser);
 router
   .route('/contacts')
   .get(getContacts)

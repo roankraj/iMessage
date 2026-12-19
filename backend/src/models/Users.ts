@@ -9,6 +9,9 @@ export interface IUser {
   passwordChangedAt: Date;
   contacts: mongoose.Types.ObjectId[];
   role: 'user' | 'admin';
+  isVerfied: boolean;
+  verifyToken?: string;
+  verifyExpires?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +46,18 @@ const usersSchema = new mongoose.Schema<IUser>(
       type: String,
       enum: ['user', 'admin'],
       default: 'user',
+    },
+    isVerfied: {
+      type: Boolean,
+      default: false,
+    },
+    verifyToken: {
+      type: String,
+      select: false,
+    },
+    verifyExpires: {
+      type: Date,
+      select: false,
     },
   },
   { timestamps: true },

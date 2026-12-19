@@ -1,11 +1,28 @@
 import type { Request, Response } from 'express';
 import { Users } from '../models/Users.js';
 import bcrypt from 'bcrypt';
+import validator from 'validator';
 
 import { sendToken } from './authController.js';
 import { sendEmail } from '../util/email.js';
 
 export const signup = async (req: Request, res: Response) => {
+  const { username, email, password } = req.body;
+  if (!username || !email || !password)
+    return res
+      .status(400)
+      .json({ status: 'fail', message: 'Please provide all the details' });
+
+  if (!validator.isEmail(email))
+    return res.status(400).json({ status: 'fail', message: 'Invalid email' });
+
+  const user = await Users.create({ username, email, password });
+
+  res.status(201).json({
+    status: 'success',
+    data: { id: user._id, username: user.username, email: user.email },
+  });
+
   try {
   } catch (err) {
     res.status(500).json({
@@ -28,7 +45,21 @@ export const login = async (req: Request, res: Response) => {
 
     const user = await Users.findOne({ email }).select('+password');
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    if (!user) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Incorrect email or password',
+      });
+    }
+
+    if (!user.isVerfied) {
+      return res.status(403).json({
+        status: 'fail',
+        message: 'Please verify email first',
+      });
+    }
+
+    if (!(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         status: 'fail',
         message: 'Incorrect email or password',
