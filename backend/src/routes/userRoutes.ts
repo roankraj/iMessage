@@ -5,13 +5,15 @@ import {
   getOneUser,
   deleteUserById,
   getContacts,
-  addContact,
   deleteContact,
   login,
   logout,
   signup,
   verifyEmail,
   getMe,
+  sendRequest,
+  cancelRequest,
+  rejectAcceptRequest,
 } from '../controllers/userController.js';
 
 import { protect, restrictTo } from '../controllers/authController.js';
@@ -32,11 +34,10 @@ router
 
 router.route('/me').get(getMe);
 
-router
-  .route('/contacts')
-  .get(getContacts)
-  .delete(deleteContact)
-  .post(addContact);
+router.route('/contacts').get(getContacts).delete(deleteContact);
+
+router.route('/requests').post(sendRequest).patch(rejectAcceptRequest);
+router.route('/requests/cancel').patch(cancelRequest);
 
 router
   .route('/:id')
