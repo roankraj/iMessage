@@ -2,9 +2,60 @@ import type { Request, Response } from 'express';
 import { Users } from '../models/Users.js';
 import bcrypt from 'bcrypt';
 import validator from 'validator';
+import type { HydratedDocument } from 'mongoose';
+import crypto from 'crypto';
 
 import { sendToken } from './authController.js';
 import { sendEmail } from '../util/email.js';
+import type { IUser } from '../models/Users.js';
+
+export const verifyEmail = async (req: Request, res: Response) => {
+  try {
+    const hashed = crypto
+      .createHash('sha256')
+      .update(req.params.token as string)
+      .digest('hex');
+
+    const user = await Users.findOne({
+      verifyToken: hashed,
+      verifyExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Link is invalid or has expired',
+      });
+    }
+
+    user.isVerfied = true;
+    user.verifyToken = undefined;
+    user.verifyExpires = undefined;
+
+    await user.save();
+
+    res.status(200).json({ status: 'success', message: 'Email verified' });
+  } catch (err) {
+    res.status(500).json({ status: 'error', err });
+  }
+};
+
+const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
+  const token = crypto.randomBytes(32).toString('hex');
+
+  user.verifyToken = crypto.createHash('sha256').update(token).digest('hex');
+  user.verifyExpires = new Date(Date.now() + 1 * 60 * 60 * 1000);
+  await user.save();
+
+  const link = `http://127.0.0.1:3000/api/users/verify/${token}`;
+
+  await sendEmail({
+    from: 'Ronak Raj <hello@ronak.io>',
+    to: user.email,
+    subject: 'Veriy your email',
+    text: `Hi ${user.username}, verify your email: ${link}`,
+  });
+};
 
 export const signup = async (req: Request, res: Response) => {
   const { username, email, password } = req.body;
@@ -17,6 +68,12 @@ export const signup = async (req: Request, res: Response) => {
     return res.status(400).json({ status: 'fail', message: 'Invalid email' });
 
   const user = await Users.create({ username, email, password });
+
+  try {
+    await sendVerificationEmail(user);
+  } catch (err) {
+    console.log('Email verification error:\n', err);
+  }
 
   res.status(201).json({
     status: 'success',
@@ -65,25 +122,6 @@ export const login = async (req: Request, res: Response) => {
         message: 'Incorrect email or password',
       });
     }
-
-    //   try {
-    //     await sendEmail({
-    //       from: 'Ronak Raj <hello@ronak.io>',
-    //       to: user.email,
-    //       subject: 'Welcome to MyApp',
-    //       text: `Hi ${user.username} - logged in`,
-    //       html: `
-    //   <h2>Welcome, ${user.username}!</h2>
-    //   <p>Thanks for signing up.</p>
-    //   <a href="http://localhost:5173/login"
-    //      style="background:#4f46e5;color:#fff;padding:10px 16px;text-decoration:none;border-radius:6px;">
-    //     Log in
-    //   </a>
-    // `,
-    //     });
-    //   } catch (mailErr) {
-    //     console.log('Welcome email failed:', mailErr);
-    //   }
 
     sendToken(res, user._id.toString());
 
@@ -173,6 +211,22 @@ export const deleteUserById = async (req: Request, res: Response) => {
     }
 
     res.status(204).send();
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const getMe = async (req: Request, res: Response) => {
+  try {
+    const user = await Users.findById(req.userId);
+
+    res.status(200).json({
+      status: 'success',
+      data: { user },
+    });
   } catch (err) {
     res.status(500).json({
       status: 'error',

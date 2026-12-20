@@ -10,8 +10,8 @@ export interface IUser {
   contacts: mongoose.Types.ObjectId[];
   role: 'user' | 'admin';
   isVerfied: boolean;
-  verifyToken?: string;
-  verifyExpires?: Date;
+  verifyToken?: string | undefined;
+  verifyExpires?: Date | undefined;
   createdAt: Date;
   updatedAt: Date;
 }

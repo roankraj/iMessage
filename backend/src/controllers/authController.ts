@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 import { Users } from '../models/Users.js';
+import crypto from 'crypto';
 
 export const sendToken = (res: Response, _id: string) => {
   const token = jwt.sign({ _id }, process.env.JWT_SECRET!, {
