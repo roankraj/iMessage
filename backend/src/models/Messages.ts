@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 
 export interface IMessage {
-  conversation: mongoose.Schema.Types.ObjectId;
-  sender: mongoose.Schema.Types.ObjectId;
+  sender: mongoose.Types.ObjectId;
+  receiver: mongoose.Types.ObjectId;
   text: String;
   createdAt: Date;
   updatedAt: Date;
@@ -10,13 +10,13 @@ export interface IMessage {
 
 const messagesSchema = new mongoose.Schema<IMessage>(
   {
-    conversation: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Conversation',
+    sender: {
+      type: mongoose.Types.ObjectId,
+      ref: 'Users',
       required: true,
     },
-    sender: {
-      type: mongoose.Schema.Types.ObjectId,
+    receiver: {
+      type: mongoose.Types.ObjectId,
       ref: 'Users',
       required: true,
     },

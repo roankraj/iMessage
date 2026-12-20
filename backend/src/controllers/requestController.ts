@@ -1,0 +1,129 @@
+import type { Request, Response } from 'express';
+
+import { Users } from '../models/Users.js';
+import { Requests } from '../models/Requests.js';
+
+export const sendRequest = async (req: Request, res: Response) => {
+  try {
+    const { contactUsername } = req.body;
+
+    const user = await Users.findById(req.userId);
+    const contact = await Users.findOne({
+      username: contactUsername,
+    });
+
+    if (!contact)
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'User not found' });
+
+    const request = await Requests.create({
+      sender: user!._id,
+      receiver: contact._id,
+    });
+
+    res.status(201).json({
+      status: 'success',
+      data: { request },
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const cancelRequest = async (req: Request, res: Response) => {
+  try {
+    const { contactUsername } = req.body;
+
+    const user = await Users.findById(req.userId).select('username');
+    const contact = await Users.findOne({
+      username: contactUsername,
+    });
+
+    if (!contact)
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'User not found' });
+
+    const request = await Requests.findOne({
+      sender: user!._id,
+      receiver: contact._id,
+      status: 'pending',
+    });
+
+    if (!request) {
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'No pending requests' });
+    }
+
+    request.status = 'cancelled';
+    await request.save();
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Request cancelled',
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const rejectAcceptRequest = async (req: Request, res: Response) => {
+  try {
+    const { contactUsername, status } = req.body;
+    if (status !== 'accepted' && status !== 'rejected')
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'Invalid status' });
+
+    const user = await Users.findById(req.userId);
+    const contact = await Users.findOne({
+      username: contactUsername,
+    });
+
+    if (!contact)
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'User not found' });
+
+    const request = await Requests.findOne({
+      sender: user!._id,
+      receiver: contact._id,
+      status: 'pending',
+    });
+
+    if (!request) {
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'No pending requests' });
+    }
+
+    request.status = status;
+    await request.save();
+
+    if (status === 'accepted') {
+      user!.contacts.push(contact._id);
+      contact!.contacts.push(user!._id);
+
+      user!.save();
+      contact.save();
+    }
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Request proceessed',
+    });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
