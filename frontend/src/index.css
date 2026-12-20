@@ -63,3 +63,13 @@ body {
       100% 85%;
   }
 }
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff; /* text color */
+  caret-color: #ffffff; /* blinking cursor */
+  box-shadow: 0 0 0 1000px #262626 inset; /* background color */
+  -webkit-box-shadow: 0 0 0 1000px #262626 inset;
+  transition: background-color 9999s ease-out 0s; /* stops the flash of the default color */
+}
