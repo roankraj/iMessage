@@ -3,6 +3,8 @@ import bcrypt from 'bcrypt';
 import validator from 'validator';
 import type { HydratedDocument } from 'mongoose';
 import crypto from 'crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { Users } from '../models/Users.js';
 import { Requests } from '../models/Requests.js';
