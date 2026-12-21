@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
-function Login({ API }: { API: string }) {
+interface User {
+  username?: string;
+  email: string;
+  password: string;
+}
+
+function Welcome({ API }: { API: string }) {
   const [selected, setSelected] = useState<number>(0);
   const [passHidden, setPassHidden] = useState<boolean>(true);
 
@@ -9,10 +15,49 @@ function Login({ API }: { API: string }) {
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
 
-  function login() {}
+  function login() {
+    const user: User = {
+      email: email,
+      password: password,
+    };
+
+    fetch(`${API}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(user),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('Registration failed');
+        }
+
+        return res.json();
+      })
+      .then((data) => console.log(data))
+      .catch((err) => console.log(err));
+  }
 
   function signup() {
-    // fetch(`${API}/users/signup`);
+    const user: User = {
+      username: username,
+      email: email,
+      password: password,
+    };
+    fetch(`${API}/users/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(user),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('Registration failed');
+        }
+
+        return res.json();
+      })
+      .then((data) => console.log(data))
+      .catch((err) => console.log(err));
 
     setSelected(3);
   }
@@ -68,6 +113,8 @@ function Login({ API }: { API: string }) {
               <div className="flex flex-col gap-2">
                 <label>Email</label>
                 <input
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   type="email"
                   className="border-none outline-none bg-(--gray-3) rounded-xl p-3 px-4"
                   placeholder="email@example.com"
@@ -77,10 +124,13 @@ function Login({ API }: { API: string }) {
                 <label>Password</label>
                 <div className="flex items-center bg-(--gray-3) rounded-xl p-3 px-4">
                   <input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     type={passHidden ? 'password' : 'text'}
                     className="border-none outline-none w-full"
                   ></input>
                   <button
+                    type="button"
                     onClick={() => setPassHidden(!passHidden)}
                     className="flex items-center justify-center hover:cursor-pointer text-gray-300"
                   >
@@ -135,6 +185,7 @@ function Login({ API }: { API: string }) {
                   className="border-none outline-none w-full"
                 ></input>
                 <button
+                  type="button"
                   onClick={() => setPassHidden(!passHidden)}
                   className="flex items-center justify-center hover:cursor-pointer text-gray-300"
                 >
@@ -204,6 +255,7 @@ function Login({ API }: { API: string }) {
                     className="border-none outline-none w-full"
                   ></input>
                   <button
+                    type="button"
                     onClick={() => setPassHidden(!passHidden)}
                     className="flex items-center justify-center hover:cursor-pointer text-gray-300"
                   >
@@ -258,4 +310,4 @@ function Login({ API }: { API: string }) {
   );
 }
 
-export default Login;
+export default Welcome;

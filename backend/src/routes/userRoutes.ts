@@ -19,7 +19,7 @@ const router = express.Router();
 router.route('/login').post(login);
 router.route('/logout').post(logout);
 router.route('/signup').post(signup);
-router.route('/verify/:token').patch(verifyEmail);
+router.route('/verify/:token').get(verifyEmail);
 
 router.use(protect);
 
