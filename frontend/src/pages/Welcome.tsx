@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 
 function Login({ API }: { API: string }) {
   const [selected, setSelected] = useState<number>(0);
@@ -13,9 +14,7 @@ function Login({ API }: { API: string }) {
   function signup() {
     // fetch(`${API}/users/signup`);
 
-    setUsername('');
-    setEmail('');
-    setPassword('');
+    setSelected(3);
   }
 
   return (
@@ -220,6 +219,38 @@ function Login({ API }: { API: string }) {
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {selected == 3 && (
+          <div className="m-auto flex flex-col bg-[#222222] p-9 rounded-2xl border border-(--gray-6)">
+            <div className="flex flex-col items-center">
+              <div className="text-9xl">
+                <ion-icon name="mail"></ion-icon>
+              </div>
+              <div className="flex flex-col gap-2 items-center">
+                <span className="text-3xl font-medium">Check your email</span>
+                <span className="text-2xl ">
+                  {`We sent a verification link to ${email}`}
+                </span>
+              </div>
+            </div>
+            <button className="bg-[#001DDA] hover:brightness-110 rounded-xl p-3 text-2xl mt-12 hover:cursor-pointer">
+              Resend Email
+            </button>
+            <AnimatePresence>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => {
+                  setPassHidden(true);
+                  setSelected(2);
+                }}
+                className="text-xl text-[#D5D5D5] hover:cursor-pointer mt-9 -mb-1"
+              >
+                Back to signup
+              </motion.button>
+            </AnimatePresence>
           </div>
         )}
       </div>

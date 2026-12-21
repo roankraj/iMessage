@@ -1,11 +1,11 @@
-import Group from './components/Group';
-import Friend from './components/Friend';
+import Group from '../components/Group';
+import Friend from '../components/Friend';
 
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 
 import { io, Socket } from 'socket.io-client';
-import type { modal } from './types';
+import type { modal } from '../types';
 
 function Chat() {
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
