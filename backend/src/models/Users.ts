@@ -9,7 +9,7 @@ export interface IUser {
   passwordChangedAt: Date;
   contacts: mongoose.Types.ObjectId[];
   role: 'user' | 'admin';
-  isVerfied: boolean;
+  isVerified: boolean;
   verifyToken?: string | undefined;
   verifyExpires?: Date | undefined;
   createdAt: Date;
@@ -47,7 +47,7 @@ const usersSchema = new mongoose.Schema<IUser>(
       enum: ['user', 'admin'],
       default: 'user',
     },
-    isVerfied: {
+    isVerified: {
       type: Boolean,
       default: false,
     },

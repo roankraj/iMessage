@@ -7,7 +7,6 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Users } from '../models/Users.js';
-import { Requests } from '../models/Requests.js';
 import { sendToken } from './authController.js';
 import { sendEmail } from '../util/email.js';
 import type { IUser } from '../models/Users.js';
@@ -31,11 +30,28 @@ export const verifyEmail = async (req: Request, res: Response) => {
       });
     }
 
-    user.isVerfied = true;
+    user.isVerified = true;
     user.verifyToken = undefined;
     user.verifyExpires = undefined;
 
     await user.save();
+
+    let html = await readFile(
+      path.join(process.cwd(), 'src', 'templates', 'welcome.html'),
+      'utf-8',
+    );
+
+    html = html
+      .replaceAll('{{link}}', 'http://localhost:5173/welcome')
+      .replaceAll('{{username}}', user.username);
+
+    await sendEmail({
+      from: 'Ronak Raj <hello@ronak.io>',
+      to: user.email,
+      subject: 'Welcome to iMessage',
+      text: `Hi ${user.username}, welcome to iMessage. Login now at http://localhost:5173/welcome`,
+      html,
+    });
 
     res.status(200).json({ status: 'success', message: 'Email verified' });
   } catch (err) {
@@ -51,12 +67,19 @@ const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
   await user.save();
 
   const link = `http://127.0.0.1:3000/api/users/verify/${token}`;
+  let html = await readFile(
+    path.join(process.cwd(), 'src', 'templates', 'verify.html'),
+    'utf-8',
+  );
+
+  html = html.replaceAll('{{link}}', link);
 
   await sendEmail({
     from: 'Ronak Raj <hello@ronak.io>',
     to: user.email,
     subject: 'Veriy your email',
     text: `Hi ${user.username}, verify your email: ${link}`,
+    html,
   });
 };
 
@@ -112,7 +135,7 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
-    if (!user.isVerfied) {
+    if (!user.isVerified) {
       return res.status(403).json({
         status: 'fail',
         message: 'Please verify email first',
@@ -224,7 +247,12 @@ export const deleteUserById = async (req: Request, res: Response) => {
 
 export const getMe = async (req: Request, res: Response) => {
   try {
-    const user = await Users.findById(req.userId);
+    const user = await Users.findById(req.userId)
+      .select('username email')
+      .populate({
+        path: 'contacts',
+        select: 'username email -_id',
+      });
 
     res.status(200).json({
       status: 'success',

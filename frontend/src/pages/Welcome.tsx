@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useNavigate } from 'react-router';
 
-interface User {
+interface UserForm {
   username?: string;
   email: string;
   password: string;
 }
 
-function Welcome({ API }: { API: string }) {
+function Welcome({
+  API,
+  onLogin,
+}: {
+  API: string;
+  onLogin: () => Promise<void>;
+}) {
   const [selected, setSelected] = useState<number>(0);
   const [passHidden, setPassHidden] = useState<boolean>(true);
 
@@ -15,8 +22,16 @@ function Welcome({ API }: { API: string }) {
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
 
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>('');
+
+  const navigate = useNavigate();
+
   function login() {
-    const user: User = {
+    setLoading(true);
+    setError('');
+
+    const user: UserForm = {
       email: email,
       password: password,
     };
@@ -29,21 +44,39 @@ function Welcome({ API }: { API: string }) {
     })
       .then((res) => {
         if (!res.ok) {
-          throw new Error('Registration failed');
+          throw new Error('Login failed');
         }
 
         return res.json();
       })
-      .then((data) => console.log(data))
-      .catch((err) => console.log(err));
+      .then(async (data) => {
+        if (data.status !== 'success') throw new Error('some error happened');
+
+        await onLogin();
+        navigate('/', { replace: true });
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Something went wrong');
+
+        setTimeout(() => {
+          setError('');
+        }, 5000);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }
 
   function signup() {
-    const user: User = {
+    setLoading(true);
+    setError('');
+
+    const user: UserForm = {
       username: username,
       email: email,
       password: password,
     };
+
     fetch(`${API}/users/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -56,10 +89,21 @@ function Welcome({ API }: { API: string }) {
 
         return res.json();
       })
-      .then((data) => console.log(data))
-      .catch((err) => console.log(err));
+      .then((data) => {
+        if (data.status !== 'success') throw new Error('some error happened');
 
-    setSelected(3);
+        setSelected(3);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Something went wrong');
+
+        setTimeout(() => {
+          setError('');
+        }, 5000);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }
 
   return (
@@ -99,7 +143,21 @@ function Welcome({ API }: { API: string }) {
           </li>
         </ul>
       </div>
-      <div className="flex-1 relative flex flex-col min-w-0 min-h-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="bg-red-700 text-2xl top-15 left-1/2 absolute -translate-x-1/2 p-5 py-2 rounded-sm"
+            >
+              {`Error: ${error}`}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {selected == 0 && (
           <div className="m-auto flex flex-col gap-9 w-[38%]">
             <h1 className="font-medium text-4xl mb-1">Login to your account</h1>
@@ -141,12 +199,17 @@ function Welcome({ API }: { API: string }) {
                 </div>
               </div>
               <div className="flex flex-col gap-3 mt-6">
-                <button className="bg-[#001DDA] rounded-xl p-3 w-full hover:cursor-pointer hover:brightness-110">
-                  Login
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={` rounded-xl p-3 w-full hover:cursor-pointer hover:brightness-110 ${loading ? 'bg-[#0016a3]' : 'bg-[#001DDA]'}`}
+                >
+                  {loading ? 'Please wait...' : 'Login'}
                 </button>
                 <div>
                   <span>Don't have a account ?</span>
                   <button
+                    type="button"
                     onClick={() => setSelected(2)}
                     className="text-red-600 hover:cursor-pointer hover:text-red-400 ml-2"
                   >
@@ -266,8 +329,12 @@ function Welcome({ API }: { API: string }) {
                 </div>
               </div>
               <div className="flex flex-col gap-3 mt-6">
-                <button className="bg-[#001DDA] rounded-xl p-3 w-full hover:cursor-pointer hover:brightness-110">
-                  Signup
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={` rounded-xl p-3 w-full hover:cursor-pointer hover:brightness-110 ${loading ? 'bg-[#0016a3]' : 'bg-[#001DDA]'}`}
+                >
+                  {loading ? 'Please wait...' : 'Signup'}
                 </button>
               </div>
             </form>

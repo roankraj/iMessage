@@ -3,17 +3,20 @@ import Friend from '../components/Friend';
 
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
-
 import { io, Socket } from 'socket.io-client';
-import type { modal } from '../types';
 
-function Chat() {
+import type { modal } from '../types';
+import { useAuth } from '../context/AuthContext';
+
+function Home() {
+  const { user, setUser, loggedin } = useAuth();
+
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
   const [contactSearch, setContactSearch] = useState<string>('');
   const [typing, setTyping] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
+  const [currContact, setCurrContact] = useState<number>(-1);
 
-  // modals
   const [isModal, setIsModal] = useState<boolean>(false);
   const [currModal, setCurrModal] = useState<modal>(null);
 
@@ -22,17 +25,46 @@ function Chat() {
       <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-104 border-r border-(--gray-6)">
         <div className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</div>
 
-        <form className="bg-(--gray-1) mx-8 mt-5 mb-8 flex items-center gap-2 py-3 px-4 rounded-full text-(--gray-4)">
-          <ion-icon name="search-outline" className="text-3xl"></ion-icon>
-          <input
-            type="text"
-            placeholder="Search your contacts"
-            onChange={(e) => setContactSearch(e.target.value)}
-            className="text-2xl text-white flex-1 outline-none border-none"
-          ></input>
-        </form>
+        {user?.contacts.length !== 0 && (
+          <form className="bg-(--gray-1) mx-8 mt-5 mb-8 flex items-center gap-2 py-3 px-4 rounded-full text-(--gray-4)">
+            <ion-icon name="search-outline" className="text-3xl"></ion-icon>
+            <input
+              type="text"
+              placeholder="Search your contacts"
+              onChange={(e) => setContactSearch(e.target.value)}
+              className="text-2xl text-white flex-1 outline-none border-none"
+            ></input>
+          </form>
+        )}
         <ul className="flex-1 flex flex-col gap-4">
-          <AnimatePresence mode="popLayout"></AnimatePresence>
+          <AnimatePresence mode="popLayout">
+            {user?.contacts.map(
+              (contact, index) =>
+                contact.username.toLowerCase().startsWith(contactSearch) && (
+                  <motion.li
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 5 }}
+                    key={index}
+                    onClick={() => setCurrContact(index)}
+                    className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer ${index === currContact ? 'bg-[#5858a9]' : 'hover:bg-(--gray-1)'}`}
+                  >
+                    <ion-icon
+                      name="person-circle"
+                      className={`text-7xl shrink-0 white`}
+                    ></ion-icon>
+
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-3xl">{contact.username}</span>
+                      {/* <span className="text-lg font-extralight truncate">
+                        {contact.messages.findLast((m) => !m.self)?.message ??
+                          ''}
+                      </span> */}
+                    </div>
+                  </motion.li>
+                ),
+            )}
+          </AnimatePresence>
         </ul>
         <div className="ml-9 mr-9 my-7 py-2 px-3 flex items-center gap-4 rounded-2xl bg-(--gray-2) relative">
           <button className="flex items-center justify-center">
@@ -42,7 +74,7 @@ function Chat() {
             ></ion-icon>
           </button>
           <div className="flex-1 flex flex-col">
-            <span className="text-2xl">Ronak</span>
+            <span className="text-2xl">{user?.username}</span>
             <span className="text-md font-light">Online</span>
           </div>
           <button
@@ -201,4 +233,4 @@ function Chat() {
   );
 }
 
-export default Chat;
+export default Home;
