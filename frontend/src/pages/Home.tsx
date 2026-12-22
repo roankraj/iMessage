@@ -22,7 +22,7 @@ function Home() {
 
   return (
     <div className="bg-(--bg) w-full h-screen flex min-w-0 relative">
-      <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-104 border-r border-(--gray-6)">
+      <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-84 border-r border-(--gray-6)">
         <div className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</div>
 
         {user?.contacts.length !== 0 && (
@@ -147,27 +147,18 @@ function Home() {
             </div>
           </div>
           <div className="flex text-3xl items-center gap-8">
-            <motion.button
-              whileHover={{ scale: 1.15 }}
-              transition={{ duration: 0.2 }}
-              className="flex items-center justify-center hover:cursor-pointer"
-            >
+            <button className="flex items-center justify-center hover:cursor-pointer relative">
               <ion-icon name="call-outline"></ion-icon>
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.15 }}
-              transition={{ duration: 0.2 }}
-              className="flex items-center justify-center text-4xl hover:cursor-pointer"
-            >
+              <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
+            </button>
+            <button className="flex items-center justify-center hover:cursor-pointer relative">
               <ion-icon name="videocam-outline"></ion-icon>
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.15 }}
-              transition={{ duration: 0.2 }}
-              className="flex items-center justify-center hover:cursor-pointer"
-            >
+              <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
+            </button>
+            <button className="flex items-center justify-center hover:cursor-pointer relativer">
               <ion-icon name="ellipsis-vertical"></ion-icon>
-            </motion.button>
+              <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
+            </button>
           </div>
         </div>
         <ul className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent">
@@ -180,13 +171,10 @@ function Home() {
           )}
         </ul>
         <div className="flex items-center w-[80%] bg-(--gray-3) rounded-full p-5 py-4 absolute bottom-10 left-1/2 -translate-x-1/2 text-2xl text-[#eeeeee]">
-          <motion.button
-            whileHover={{ scale: 1.15 }}
-            transition={{ duration: 0.2 }}
-            className="flex items-center justify-center hover:cursor-pointer text-3xl"
-          >
+          <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
             <ion-icon name="add-outline"></ion-icon>
-          </motion.button>
+            <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.12)] rounded-full w-12 h-12"></div>
+          </button>
           <form className="flex-1 ml-4">
             <input
               value={text}
@@ -196,13 +184,10 @@ function Home() {
               className="border-none outline-none w-full"
             ></input>
           </form>
-          <motion.button
-            whileHover={{ scale: 1.15 }}
-            transition={{ duration: 0.2 }}
-            className="flex items-center justify-center hover:cursor-pointer text-3xl"
-          >
+          <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
             <ion-icon name="mic-outline"></ion-icon>
-          </motion.button>
+            <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.12)] rounded-full w-12 h-12"></div>
+          </button>
         </div>
       </div>
 

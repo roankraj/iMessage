@@ -251,7 +251,7 @@ export const getMe = async (req: Request, res: Response) => {
       .select('username email')
       .populate({
         path: 'contacts',
-        select: 'username email -_id',
+        select: 'username -_id',
       });
 
     res.status(200).json({

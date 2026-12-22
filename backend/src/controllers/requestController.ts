@@ -3,6 +3,29 @@ import type { Request, Response } from 'express';
 import { Users } from '../models/Users.js';
 import { Requests } from '../models/Requests.js';
 
+export const getPendingRequests = async (req: Request, res: Response) => {
+  try {
+    if (!req.userId) {
+      res.status(401).json({ status: 'fail', message: 'Not authenticated' });
+      return;
+    }
+
+    const requests = await Requests.find({
+      sender: req.userId,
+      status: 'pending',
+    })
+      .select('receiver')
+      .populate('receiver', 'username');
+
+    res.status(200).json({ status: 'success', data: requests });
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
 export const sendRequest = async (req: Request, res: Response) => {
   try {
     const { contactUsername } = req.body;

@@ -14,6 +14,7 @@ const requestSchema = new mongoose.Schema<IRequest>(
     },
     receiver: {
       type: mongoose.Types.ObjectId,
+      ref: 'Users',
       trim: true,
     },
     status: {

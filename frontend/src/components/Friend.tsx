@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { useState, useEffect } from 'react';
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { modal } from '../types';
@@ -9,7 +10,95 @@ interface FriendProps {
   setIsModal: Dispatch<SetStateAction<boolean>>;
 }
 
+interface pendingReq {
+  _id: string;
+  username: string;
+}
+
+interface RequestItem {
+  receiver: pendingReq;
+}
+
+interface RequestResponse {
+  data: RequestItem[];
+}
+
 function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
+  const [selected, setSelected] = useState<number>(0);
+  const [contact, setContact] = useState<string>('');
+
+  const [pendingRequets, setPendingRequests] = useState<pendingReq[]>([]);
+
+  useEffect(() => {
+    fetch('http://localhost:3000/api/requests/', {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Error on fetching pending requests');
+
+        return (await res.json()) as RequestResponse;
+      })
+      .then((data) => {
+        setPendingRequests(data.data.map((res: RequestItem) => res.receiver));
+      })
+      .catch((err) => console.log(err));
+  }, []);
+
+  const handleRequest = async () => {
+    try {
+      const payload = { contactUsername: contact };
+
+      const res = await fetch('http://localhost:3000/api/requests/', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) throw new Error('Request failed');
+
+      const data = await res.json();
+
+      if (data.status !== 'success') throw new Error('Request failed');
+
+      const newPendingRequest = {
+        _id: data.data.receiver,
+        username: contact,
+      };
+
+      setPendingRequests((prev) => [...prev, newPendingRequest]);
+
+      setContact('');
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const handleCancelRequest = (contactUsername: string) => {
+    const payload = { contactUsername };
+
+    fetch('http://localhost:3000/api/requests/cancel', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Could not cancel the request');
+
+        const data = await res.json();
+
+        if (data.status !== 'success')
+          throw new Error('Could not cancel the request');
+
+        setPendingRequests((prev) =>
+          prev.filter((e) => e.username !== contactUsername),
+        );
+      })
+      .catch((err) => console.log(err));
+  };
+
   return (
     <>
       <AnimatePresence mode="popLayout">
@@ -19,38 +108,110 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pt-12 py-11 rounded-3xl w-[35%] flex flex-col gap-6"
+            className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 py-11 pt-18 rounded-3xl w-[48%] h-180 flex flex-col gap-6 relative"
           >
-            <span className="text-3xl">
-              Please enter the code to send your friend request
-            </span>
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="text-3xl flex flex-col gap-6"
+            <button
+              onClick={() => {
+                setIsModal(false);
+                setCurrModal(null);
+              }}
+              className="text-[#aaaaaa] rotate-45 top-1 right-1.5 absolute text-5xl hover:cursor-pointer"
             >
-              <input
-                placeholder="User Code"
-                className="border border-(--gray-3) w-full p-5 py-4 rounded-xl"
-              ></input>
-              <div className="ml-auto flex items-center text-2xl gap-4">
-                <button
-                  onClick={() => {
-                    setIsModal(false);
-                    setCurrModal(null);
+              <ion-icon name="add"></ion-icon>
+            </button>
+            <div className="flex bg-black justify-between rounded-full text-2xl p-3 gap-10">
+              <button
+                onClick={() => setSelected(0)}
+                className={`${selected == 0 ? 'bg-[#3a3a3a] text-white' : 'text-[#d5d5d5]'} rounded-full p-2 py-3 font-medium flex-1/2 hover:cursor-pointer`}
+              >
+                Add Friend
+              </button>
+              <button
+                onClick={() => setSelected(1)}
+                className={`${selected == 1 ? 'bg-[#3a3a3a]' : 'text-[#d5d5d5]'} rounded-full p-2 py-3 font-medium flex-1/2 hover:cursor-pointer relative`}
+              >
+                Requests
+                {/* pending came friend requests
+                <span className="absolute bg-[#DA192A] rounded-full w-9 h-9 flex items-center justify-center top-1/2 -translate-y-1/2 right-1/5">
+                  2
+                </span> */}
+              </button>
+            </div>
+
+            {selected === 0 && (
+              <div className="mt-10 flex flex-col gap-15 overflow-y-auto min-h-0 scrollbar scrollbar-thumb-gray-700 scrollbar-track-transparent">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleRequest();
                   }}
-                  type="button"
-                  className="bg-[#222222] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#1e1e1e]"
+                  className="flex flex-col gap-6"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[#3030E2] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#2323a5]"
-                >
-                  Next
-                </button>
+                  <span className="text-3xl">
+                    Please enter the username to send friend request
+                  </span>
+                  <div className="flex text-3xl justify-between gap-4">
+                    <input
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      className="flex-9/10 bg-(--gray-3) border-none outline-none rounded-2xl p-3"
+                    ></input>
+                    <button
+                      type="submit"
+                      className="text-4xl hover:cursor-pointer hover:brightness-125 flex flex-1/10 items-center justify-center bg-[#3030E2] rounded-2xl"
+                    >
+                      <ion-icon name="send"></ion-icon>
+                    </button>
+                  </div>
+                </form>
+                <div className="flex flex-col gap-5">
+                  {pendingRequets.length !== 0 && (
+                    <h2 className="text-xl text-[#cccccc] font-light">
+                      Pending requests
+                    </h2>
+                  )}
+
+                  <div className="flex flex-col gap-8">
+                    {pendingRequets.map((pendingRequest: pendingReq, index) => (
+                      <div
+                        key={index}
+                        className="flex text-6xl items-center gap-7"
+                      >
+                        <ion-icon name="person-circle"></ion-icon>
+                        <span className="flex-1 text-4xl">
+                          {pendingRequest.username}
+                        </span>
+                        <button
+                          onClick={() =>
+                            handleCancelRequest(pendingRequest.username)
+                          }
+                          className="text-3xl bg-[#D40F20] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </form>
+            )}
+
+            {selected == 1 && (
+              <div className="flex flex-col gap-8 mt-10 overflow-y-auto min-h-0 scrollbar scrollbar-thumb-gray-700 scrollbar-track-transparen">
+                <div className="flex text-6xl items-center gap-7">
+                  <ion-icon name="person-circle"></ion-icon>
+                  <span className="flex-1 text-4xl">Rahul</span>
+                  <div className="flex gap-8">
+                    <button className="text-3xl bg-[#3030E2] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108">
+                      Accept
+                    </button>
+                    <button className="text-3xl bg-[#3D3D3D] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108">
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
