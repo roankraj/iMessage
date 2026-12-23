@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 
 export interface contact {
+  _id: string;
   username: string;
-  email: string;
 }
 
 export interface User {
