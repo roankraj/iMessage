@@ -35,7 +35,7 @@ function App() {
 
   if (loggedin === null) {
     return (
-      <div className="bg-black w-full h-screen flex items-center justify-center">
+      <div className="bg-[#151515] w-full h-screen flex flex-col items-center justify-center">
         <div className="loader"></div>
       </div>
     );

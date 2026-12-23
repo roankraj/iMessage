@@ -10,6 +10,7 @@ const requestSchema = new mongoose.Schema<IRequest>(
   {
     sender: {
       type: mongoose.Types.ObjectId,
+      ref: 'Users',
       trim: true,
     },
     receiver: {

@@ -1,8 +1,9 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
-
 import type { Dispatch, SetStateAction } from 'react';
+
 import type { modal } from '../types';
+import { useAuth } from '../context/AuthContext';
 
 interface FriendProps {
   currModal: modal;
@@ -17,6 +18,7 @@ interface pendingReq {
 
 interface RequestItem {
   receiver: pendingReq;
+  sender: pendingReq;
 }
 
 interface RequestResponse {
@@ -24,10 +26,14 @@ interface RequestResponse {
 }
 
 function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
+  const { user, setUser, loggedin } = useAuth();
+
+  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
+
   const [selected, setSelected] = useState<number>(0);
   const [contact, setContact] = useState<string>('');
 
-  const [pendingRequets, setPendingRequests] = useState<pendingReq[]>([]);
+  const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
 
   useEffect(() => {
     fetch('http://localhost:3000/api/requests/', {
@@ -40,7 +46,7 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
         return (await res.json()) as RequestResponse;
       })
       .then((data) => {
-        setPendingRequests(data.data.map((res: RequestItem) => res.receiver));
+        setPendingRequests(data.data.map((res: RequestItem) => res));
       })
       .catch((err) => console.log(err));
   }, []);
@@ -62,9 +68,9 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
 
       if (data.status !== 'success') throw new Error('Request failed');
 
-      const newPendingRequest = {
-        _id: data.data.receiver,
-        username: contact,
+      const newPendingRequest: RequestItem = {
+        receiver: { _id: data.data.receiver, username: contact },
+        sender: { _id: data.data.sender, username: user.username },
       };
 
       setPendingRequests((prev) => [...prev, newPendingRequest]);
@@ -93,7 +99,34 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
           throw new Error('Could not cancel the request');
 
         setPendingRequests((prev) =>
-          prev.filter((e) => e.username !== contactUsername),
+          prev.filter((e) => e.receiver.username !== contactUsername),
+        );
+      })
+      .catch((err) => console.log(err));
+  };
+
+  const handleAcceptRejectRequest = (
+    contactUsername: string,
+    status: 'accepted' | 'rejected',
+  ) => {
+    const payload = { contactUsername, status };
+
+    fetch('http://localhost:3000/api/requests/', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Could not process the request');
+
+        const data = await res.json();
+
+        if (data.status !== 'success')
+          throw new Error('Could not process the request');
+
+        setPendingRequests((prev) =>
+          prev.filter((e) => e.sender.username !== contactUsername),
         );
       })
       .catch((err) => console.log(err));
@@ -131,10 +164,19 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
                 className={`${selected == 1 ? 'bg-[#3a3a3a]' : 'text-[#d5d5d5]'} rounded-full p-2 py-3 font-medium flex-1/2 hover:cursor-pointer relative`}
               >
                 Requests
-                {/* pending came friend requests
-                <span className="absolute bg-[#DA192A] rounded-full w-9 h-9 flex items-center justify-center top-1/2 -translate-y-1/2 right-1/5">
-                  2
-                </span> */}
+                {pendingRequets.filter(
+                  (pendingRequet: RequestItem) =>
+                    pendingRequet.receiver.username === user.username,
+                ).length !== 0 && (
+                  <span className="absolute bg-[#DA192A] rounded-full w-9 h-9 flex items-center justify-center top-1/2 -translate-y-1/2 right-1/5">
+                    {
+                      pendingRequets.filter(
+                        (pendingRequet: RequestItem) =>
+                          pendingRequet.receiver.username === user.username,
+                      ).length
+                    }
+                  </span>
+                )}
               </button>
             </div>
 
@@ -172,25 +214,30 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
                   )}
 
                   <div className="flex flex-col gap-8">
-                    {pendingRequets.map((pendingRequest: pendingReq, index) => (
-                      <div
-                        key={index}
-                        className="flex text-6xl items-center gap-7"
-                      >
-                        <ion-icon name="person-circle"></ion-icon>
-                        <span className="flex-1 text-4xl">
-                          {pendingRequest.username}
-                        </span>
-                        <button
-                          onClick={() =>
-                            handleCancelRequest(pendingRequest.username)
-                          }
-                          className="text-3xl bg-[#D40F20] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ))}
+                    {pendingRequets.map(
+                      (pendingRequest: RequestItem, index) =>
+                        pendingRequest.receiver.username !== user.username && (
+                          <div
+                            key={index}
+                            className="flex text-6xl items-center gap-7"
+                          >
+                            <ion-icon name="person-circle"></ion-icon>
+                            <span className="flex-1 text-4xl">
+                              {pendingRequest.receiver.username}
+                            </span>
+                            <button
+                              onClick={() =>
+                                handleCancelRequest(
+                                  pendingRequest.receiver.username,
+                                )
+                              }
+                              className="text-3xl bg-[#D40F20] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ),
+                    )}
                   </div>
                 </div>
               </div>
@@ -198,18 +245,44 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
 
             {selected == 1 && (
               <div className="flex flex-col gap-8 mt-10 overflow-y-auto min-h-0 scrollbar scrollbar-thumb-gray-700 scrollbar-track-transparen">
-                <div className="flex text-6xl items-center gap-7">
-                  <ion-icon name="person-circle"></ion-icon>
-                  <span className="flex-1 text-4xl">Rahul</span>
-                  <div className="flex gap-8">
-                    <button className="text-3xl bg-[#3030E2] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108">
-                      Accept
-                    </button>
-                    <button className="text-3xl bg-[#3D3D3D] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108">
-                      Decline
-                    </button>
-                  </div>
-                </div>
+                {pendingRequets.map(
+                  (pendingRequest: RequestItem, index) =>
+                    pendingRequest.receiver.username === user.username && (
+                      <div
+                        key={index}
+                        className="flex text-6xl items-center gap-7"
+                      >
+                        <ion-icon name="person-circle"></ion-icon>
+                        <span className="flex-1 text-4xl">
+                          {pendingRequest.sender.username}
+                        </span>
+                        <div className="flex gap-9">
+                          <button
+                            onClick={() =>
+                              handleAcceptRejectRequest(
+                                pendingRequest.sender.username,
+                                'accepted',
+                              )
+                            }
+                            className="text-3xl bg-[#3030E2] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleAcceptRejectRequest(
+                                pendingRequest.sender.username,
+                                'rejected',
+                              )
+                            }
+                            className="text-3xl bg-[#3D3D3D] p-4 py-3 rounded-full hover:cursor-pointer hover:brightness-108"
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </div>
+                    ),
+                )}
               </div>
             )}
           </motion.div>

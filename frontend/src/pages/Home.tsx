@@ -1,5 +1,6 @@
 import Group from '../components/Group';
 import Friend from '../components/Friend';
+import AddFriend from '../components/chatScreen/addFriend';
 
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
@@ -10,6 +11,8 @@ import { useAuth } from '../context/AuthContext';
 
 function Home() {
   const { user, setUser, loggedin } = useAuth();
+
+  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
   const [contactSearch, setContactSearch] = useState<string>('');
@@ -25,7 +28,7 @@ function Home() {
       <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-84 border-r border-(--gray-6)">
         <div className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</div>
 
-        {user?.contacts.length !== 0 && (
+        {user.contacts.length !== 0 && (
           <form className="bg-(--gray-1) mx-8 mt-5 mb-8 flex items-center gap-2 py-3 px-4 rounded-full text-(--gray-4)">
             <ion-icon name="search-outline" className="text-3xl"></ion-icon>
             <input
@@ -38,7 +41,7 @@ function Home() {
         )}
         <ul className="flex-1 flex flex-col gap-4">
           <AnimatePresence mode="popLayout">
-            {user?.contacts.map(
+            {user.contacts.map(
               (contact, index) =>
                 contact.username.toLowerCase().startsWith(contactSearch) && (
                   <motion.li
@@ -126,70 +129,87 @@ function Home() {
           </AnimatePresence>
         </div>
       </div>
-      <div className="flex-1 relative flex flex-col min-w-0 min-h-0">
-        <div className="bg-(--bg-dark) border-b border-(--gray-6) flex items-center p-4 pl-7">
-          <div className="flex items-center flex-1 gap-5">
-            <button className={`text-5xl hover:cursor-pointer`}>
-              <ion-icon name="person-circle"></ion-icon>
-            </button>
-            <div className="flex flex-col justify-center">
-              <span className="text-2xl hover:underline hover:cursor-pointer">
-                Rahul
-              </span>
 
-              <motion.span
-                animate={{ opacity: typing ? 1 : 0, y: typing ? 0 : 2 }}
-                transition={{ duration: 0.3 }}
-                className="text-lg font-light"
-              >
-                Typing...
-              </motion.span>
-            </div>
-          </div>
-          <div className="flex text-3xl items-center gap-8">
-            <button className="flex items-center justify-center hover:cursor-pointer relative">
-              <ion-icon name="call-outline"></ion-icon>
-              <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
-            </button>
-            <button className="flex items-center justify-center hover:cursor-pointer relative">
-              <ion-icon name="videocam-outline"></ion-icon>
-              <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
-            </button>
-            <button className="flex items-center justify-center hover:cursor-pointer relativer">
-              <ion-icon name="ellipsis-vertical"></ion-icon>
-              <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
-            </button>
-          </div>
-        </div>
-        <ul className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent">
-          {typing && (
-            <li className="flex mx-6 my-2">
-              <div className="p-2 px-4 bg-transparent">
-                <div className="loader"></div>
+      <AnimatePresence mode="popLayout">
+        {currContact !== -1 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.1 }}
+            className="flex-1 relative flex flex-col min-w-0 min-h-0"
+          >
+            <div className="bg-(--bg-dark) border-b border-(--gray-6) flex items-center p-4 pl-7">
+              <div className="flex items-center flex-1 gap-5">
+                <button className={`text-5xl hover:cursor-pointer`}>
+                  <ion-icon name="person-circle"></ion-icon>
+                </button>
+                <div className="flex flex-col justify-center">
+                  <span className="text-3xl hover:underline hover:cursor-pointer">
+                    {user.contacts[currContact]?.username}
+                  </span>
+
+                  {/* <motion.span
+                    animate={{ opacity: typing ? 1 : 0, y: typing ? 0 : 2 }}
+                    transition={{ duration: 0.3 }}
+                    className="text-lg font-light"
+                  >
+                    Typing...
+                  </motion.span> */}
+                </div>
               </div>
-            </li>
-          )}
-        </ul>
-        <div className="flex items-center w-[80%] bg-(--gray-3) rounded-full p-5 py-4 absolute bottom-10 left-1/2 -translate-x-1/2 text-2xl text-[#eeeeee]">
-          <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
-            <ion-icon name="add-outline"></ion-icon>
-            <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.12)] rounded-full w-12 h-12"></div>
-          </button>
-          <form className="flex-1 ml-4">
-            <input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              type="text"
-              placeholder="Type a message"
-              className="border-none outline-none w-full"
-            ></input>
-          </form>
-          <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
-            <ion-icon name="mic-outline"></ion-icon>
-            <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.12)] rounded-full w-12 h-12"></div>
-          </button>
-        </div>
-      </div>
+              <div className="flex text-3xl items-center gap-8">
+                <button className="flex items-center justify-center hover:cursor-pointer relative">
+                  <ion-icon name="call-outline"></ion-icon>
+                  <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
+                </button>
+                <button className="flex items-center justify-center hover:cursor-pointer relative">
+                  <ion-icon name="videocam-outline"></ion-icon>
+                  <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
+                </button>
+                <button className="flex items-center justify-center hover:cursor-pointer relativer">
+                  <ion-icon name="ellipsis-vertical"></ion-icon>
+                  <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
+                </button>
+              </div>
+            </div>
+            <ul className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent">
+              {typing && (
+                <li className="flex mx-6 my-2">
+                  <div className="p-2 px-4 bg-transparent">
+                    <div className="loader"></div>
+                  </div>
+                </li>
+              )}
+            </ul>
+            <div className="flex items-center w-[80%] bg-(--gray-3) rounded-full p-5 py-4 absolute bottom-10 left-1/2 -translate-x-1/2 text-2xl text-[#eeeeee]">
+              <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
+                <ion-icon name="add-outline"></ion-icon>
+                <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.12)] rounded-full w-12 h-12"></div>
+              </button>
+              <form className="flex-1 ml-4">
+                <input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  type="text"
+                  placeholder="Type a message"
+                  className="border-none outline-none w-full"
+                ></input>
+              </form>
+              <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
+                <ion-icon name="mic-outline"></ion-icon>
+                <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.12)] rounded-full w-12 h-12"></div>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AddFriend
+        currContact={currContact}
+        setCurrModal={setCurrModal}
+        setIsModal={setIsModal}
+      />
 
       <AnimatePresence>
         {isModal && (

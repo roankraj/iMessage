@@ -11,11 +11,12 @@ export const getPendingRequests = async (req: Request, res: Response) => {
     }
 
     const requests = await Requests.find({
-      sender: req.userId,
+      $or: [{ sender: req.userId }, { receiver: req.userId }],
       status: 'pending',
     })
-      .select('receiver')
-      .populate('receiver', 'username');
+      .select('receiver sender')
+      .populate('receiver', 'username')
+      .populate('sender', 'username');
 
     res.status(200).json({ status: 'success', data: requests });
   } catch (err) {
@@ -101,6 +102,7 @@ export const cancelRequest = async (req: Request, res: Response) => {
 export const rejectAcceptRequest = async (req: Request, res: Response) => {
   try {
     const { contactUsername, status } = req.body;
+
     if (status !== 'accepted' && status !== 'rejected')
       return res
         .status(400)
@@ -117,8 +119,8 @@ export const rejectAcceptRequest = async (req: Request, res: Response) => {
         .json({ status: 'fail', message: 'User not found' });
 
     const request = await Requests.findOne({
-      sender: user!._id,
-      receiver: contact._id,
+      sender: contact._id,
+      receiver: user!._id,
       status: 'pending',
     });
 
