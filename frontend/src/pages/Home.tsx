@@ -4,7 +4,7 @@ import AddFriend from '../components/chatScreen/addFriend';
 import Chat from '../components/Chat';
 
 import { motion, AnimatePresence } from 'motion/react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import type { modal } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -18,9 +18,14 @@ function Home() {
 
   const [contactSearch, setContactSearch] = useState<string>('');
   const [currContact, setCurrContact] = useState<number>(-1);
+  const [contacts, setContacts] = useState<string[]>([]);
 
   const [isModal, setIsModal] = useState<boolean>(false);
   const [currModal, setCurrModal] = useState<modal>(null);
+
+  useEffect(() => {
+    setContacts(user.contacts.map((el) => el.username));
+  }, []);
 
   return (
     <div className="bg-(--bg) w-full h-screen flex min-w-0 relative">
@@ -40,9 +45,9 @@ function Home() {
         )}
         <ul className="flex-1 flex flex-col gap-4">
           <AnimatePresence mode="popLayout">
-            {user.contacts.map(
+            {contacts.map(
               (contact, index) =>
-                contact.username.toLowerCase().startsWith(contactSearch) && (
+                contact.toLowerCase().startsWith(contactSearch) && (
                   <motion.li
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -57,7 +62,7 @@ function Home() {
                     ></ion-icon>
 
                     <div className="flex flex-col min-w-0">
-                      <span className="text-3xl">{contact.username}</span>
+                      <span className="text-3xl">{contact}</span>
                       {/* <span className="text-lg font-extralight truncate">
                         {contact.messages.findLast((m) => !m.self)?.message ??
                           ''}
@@ -156,6 +161,7 @@ function Home() {
               currModal={currModal}
               setCurrModal={setCurrModal}
               setIsModal={setIsModal}
+              setContacts={setContacts}
             />
           </motion.div>
         )}

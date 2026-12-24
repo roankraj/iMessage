@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { useSound } from 'react-sounds';
 
 import type { modal } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +10,7 @@ interface FriendProps {
   currModal: modal;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
+  setContacts: Dispatch<SetStateAction<string[]>>;
 }
 
 interface pendingReq {
@@ -25,8 +27,13 @@ interface RequestResponse {
   data: RequestItem[];
 }
 
-function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
-  const { user, setUser, loggedin } = useAuth();
+function Friend({
+  currModal,
+  setCurrModal,
+  setIsModal,
+  setContacts,
+}: FriendProps) {
+  const { user } = useAuth();
 
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
@@ -34,6 +41,8 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
   const [contact, setContact] = useState<string>('');
 
   const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
+
+  const { play: playAccept } = useSound('notification/completed');
 
   useEffect(() => {
     fetch('http://localhost:3000/api/requests/', {
@@ -128,6 +137,11 @@ function Friend({ currModal, setCurrModal, setIsModal }: FriendProps) {
         setPendingRequests((prev) =>
           prev.filter((e) => e.sender.username !== contactUsername),
         );
+
+        if (status === 'accepted') {
+          playAccept();
+          setContacts((prev) => [...prev, contactUsername]);
+        }
       })
       .catch((err) => console.log(err));
   };

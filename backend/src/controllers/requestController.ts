@@ -32,6 +32,11 @@ export const sendRequest = async (req: Request, res: Response) => {
     const { contactUsername } = req.body;
 
     const user = await Users.findById(req.userId);
+    if (!user)
+      return res
+        .status(401)
+        .json({ status: 'fail', messsage: 'not authorized' });
+
     const contact = await Users.findOne({
       username: contactUsername,
     });
@@ -39,10 +44,29 @@ export const sendRequest = async (req: Request, res: Response) => {
     if (!contact)
       return res
         .status(404)
-        .json({ status: 'fail', message: 'User not found' });
+        .json({ status: 'fail', message: 'invalid request' });
+
+    if (
+      contactUsername === user.username ||
+      user.contacts.includes(contact._id)
+    )
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'invalid request' });
+
+    const isDuplicate = await Requests.exists({
+      sender: user._id,
+      receiver: contact._id,
+      status: { $in: ['accepted', 'rejected', 'pending'] },
+    });
+
+    if (isDuplicate)
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'invalid request' });
 
     const request = await Requests.create({
-      sender: user!._id,
+      sender: user._id,
       receiver: contact._id,
     });
 
@@ -109,6 +133,12 @@ export const rejectAcceptRequest = async (req: Request, res: Response) => {
         .json({ status: 'fail', message: 'Invalid status' });
 
     const user = await Users.findById(req.userId);
+
+    if (!user)
+      return res
+        .status(401)
+        .json({ status: 'fail', message: 'not authorized' });
+
     const contact = await Users.findOne({
       username: contactUsername,
     });
@@ -129,6 +159,11 @@ export const rejectAcceptRequest = async (req: Request, res: Response) => {
         .status(404)
         .json({ status: 'fail', message: 'No pending requests' });
     }
+
+    if (status === 'accepted' && user.contacts.includes(contact._id))
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'contact already exists' });
 
     request.status = status;
     await request.save();

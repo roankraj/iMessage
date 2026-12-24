@@ -5,8 +5,7 @@ import { useState, useEffect } from 'react';
 import { Route, Routes, Navigate } from 'react-router';
 
 import { AuthContext } from './context/AuthContext';
-import type { contact, User } from './context/AuthContext';
-import { socket } from './socket';
+import type { User } from './context/AuthContext';
 
 const API: string = 'http://localhost:3000/api';
 
