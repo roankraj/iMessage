@@ -1,13 +1,19 @@
 import ContactBar from './ContactBar';
 
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { socket } from '../socket';
 
 interface props {
   currContact: number;
+}
+
+interface message {
+  _id: string;
+  sender: string;
+  text: string;
 }
 
 function Chat({ currContact }: props) {
@@ -17,6 +23,9 @@ function Chat({ currContact }: props) {
 
   const [typing, setTyping] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
+
+  const [messages, setMessages] = useState<message[]>([]);
+  const chatsContainerRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     socket.connect();
@@ -29,7 +38,13 @@ function Chat({ currContact }: props) {
   useEffect(() => {
     if (currContact === -1 || !socket.connected) return;
 
-    socket.emit('join-room', user.contacts[currContact]._id);
+    socket.emit(
+      'join-room',
+      user.contacts[currContact]._id,
+      (res: { status: string; message: string }) => {
+        console.log(res);
+      },
+    );
 
     return () => {
       socket.emit('leave-room', user.contacts[currContact]._id);
@@ -37,19 +52,69 @@ function Chat({ currContact }: props) {
   }, [currContact]);
 
   useEffect(() => {
-    socket.on('receive-message', (data) => console.log(data));
+    socket.on('receive-message', (data) =>
+      setMessages((prev) => [...prev, data]),
+    );
 
     return () => {
       socket.off('receive-message');
     };
   }, []);
 
+  useEffect(() => {
+    if (currContact === -1) return;
+
+    fetch(
+      `http://localhost:3000/api/messages/${user.contacts[currContact]._id}`,
+      {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      },
+    )
+      .then(async (res) => {
+        if (!res.ok) throw new Error('failed to get the messages');
+
+        const data = await res.json();
+
+        if (data.status !== 'success')
+          throw new Error('failed to get the messages');
+
+        setMessages(data.data.messages);
+      })
+      .catch((err) => console.log(err));
+  }, [currContact]);
+
+  const justOpened = useRef(true);
+
+  useLayoutEffect(() => {
+    justOpened.current = true;
+  }, [currContact]);
+
+  useLayoutEffect(() => {
+    const el = chatsContainerRef.current;
+    if (!el || messages.length === 0) return;
+
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: justOpened.current ? 'instant' : 'smooth',
+    });
+
+    justOpened.current = false;
+  }, [messages]);
+
   const handleSendText = (contactId: string) => {
     const data = { contactId, message: text };
 
-    socket.emit('send-message', data);
-
-    setText('');
+    socket.emit(
+      'send-message',
+      data,
+      (res: { status: string; message: string }) => {
+        if (res.status === 'success') setText('');
+        else console.log(res.message);
+      },
+    );
   };
 
   return (
@@ -63,7 +128,22 @@ function Chat({ currContact }: props) {
           className="flex-1 relative flex flex-col min-w-0 min-h-0"
         >
           <ContactBar currContact={currContact} />
-          <ul className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent">
+          <ul
+            ref={chatsContainerRef}
+            className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent"
+          >
+            {messages.map((message, index) => (
+              <li
+                key={index}
+                className={`flex gap-3 m-5 my-4 ${message.sender === user._id ? 'flex-row-reverse' : ''}`}
+              >
+                <div
+                  className={`text-2xl text-black rounded-xl p-2 px-4 max-w-[45%] ${message.sender === user._id ? 'bg-purple-500 rounded-tr-none' : 'bg-white rounded-tl-none'}`}
+                >
+                  {message.text}
+                </div>
+              </li>
+            ))}
             {typing && (
               <li className="flex mx-6 my-2">
                 <div className="p-2 px-4 bg-transparent">

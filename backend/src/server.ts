@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import 'dotenv/config';
 import { socketAuth } from './middleware/socketAuth.js';
 import { Messages } from './models/Messages.js';
+import { Users } from './models/Users.js';
 
 const server = createServer(app);
 const io = new Server(server, {
@@ -24,35 +25,67 @@ io.use(socketAuth);
 
 io.on('connection', (socket) => {
   const userId = socket.data.userId;
-  console.log('connected: ', userId);
 
-  socket.on('join-room', (contactId: string) => {
+  socket.on('join-room', async (contactId: string, callback) => {
+    const isContact = await Users.exists({
+      _id: contactId,
+      contacts: userId,
+    });
+
+    if (!isContact)
+      return callback({
+        status: 'fail',
+        message: 'not authorized',
+      });
+
     const roomId = getRoomId(userId, contactId);
 
     socket.join(roomId);
 
-    console.log(`${userId} joined ${roomId}`);
+    callback({
+      status: 'success',
+      message: 'joined room successfully',
+    });
   });
 
   socket.on('leave-room', (contactId: string) => {
     socket.leave(getRoomId(userId, contactId));
   });
 
-  socket.on('send-message', async (data) => {
+  socket.on('send-message', async (data, callback) => {
+    const isContact = await Users.exists({
+      _id: data.contactId,
+      contacts: userId,
+    });
+
+    if (!isContact)
+      return callback({
+        status: 'fail',
+        message: 'not authorized',
+      });
+
     const { contactId, message } = data;
     const roomId = getRoomId(userId, contactId);
 
-    await Messages.create({ roomId, sender: userId, text: message });
+    const messageDoc = await Messages.create({
+      roomId,
+      sender: userId,
+      text: message,
+    });
 
     io.to(roomId).emit('receive-message', {
-      userId,
-      message,
+      _id: messageDoc._id,
+      sender: messageDoc.sender,
+      text: messageDoc.text,
+    });
+
+    callback({
+      status: 'success',
+      message: 'message sent successfully',
     });
   });
 
-  socket.on('disconnect', () => {
-    console.log('disconnected: ', userId);
-  });
+  socket.on('disconnect', () => {});
 });
 
 const port: number = Number(process.env.PORT) || 3000;
