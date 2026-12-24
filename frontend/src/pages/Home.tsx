@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
 
 import type { modal } from '../types';
+import type { RequestItem, RequestResponse } from '../components/Friend';
 import { useAuth } from '../context/AuthContext';
 
 function Home() {
@@ -23,8 +24,26 @@ function Home() {
   const [isModal, setIsModal] = useState<boolean>(false);
   const [currModal, setCurrModal] = useState<modal>(null);
 
+  const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
+
   useEffect(() => {
     setContacts(user.contacts.map((el) => el.username));
+  }, []);
+
+  useEffect(() => {
+    fetch('http://localhost:3000/api/requests/', {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Error on fetching pending requests');
+
+        return (await res.json()) as RequestResponse;
+      })
+      .then((data) => {
+        setPendingRequests(data.data.map((res: RequestItem) => res));
+      })
+      .catch((err) => console.log(err));
   }, []);
 
   return (
@@ -85,13 +104,26 @@ function Home() {
             <span className="text-md font-light">Online</span>
           </div>
           <button
-            className="flex items-center justify-center"
+            className="flex items-center justify-center relative"
             onClick={() => setShowAddPopup(!showAddPopup)}
           >
             <ion-icon
               name="add-circle"
               className="text-4xl text-(--gray-5) hover:text-gray-300 hover:cursor-pointer"
             ></ion-icon>
+            {pendingRequets.filter(
+              (pendingRequet: RequestItem) =>
+                pendingRequet.receiver.username === user.username,
+            ).length !== 0 && (
+              <span className="absolute bg-[#DA192A] rounded-full w-7 h-7 flex items-center justify-center -top-2 -right-3">
+                {
+                  pendingRequets.filter(
+                    (pendingRequet: RequestItem) =>
+                      pendingRequet.receiver.username === user.username,
+                  ).length
+                }
+              </span>
+            )}
           </button>
 
           <AnimatePresence>
@@ -127,6 +159,19 @@ function Home() {
                   <span className="absolute bottom-6 left-9 px-2 py-1 whitespace-nowrap hidden group-hover:block text-sm bg-black text-white border-gray-400 rounded-full border z-20">
                     Add a friend
                   </span>
+                  {pendingRequets.filter(
+                    (pendingRequet: RequestItem) =>
+                      pendingRequet.receiver.username === user.username,
+                  ).length !== 0 && (
+                    <span className="absolute bg-[#DA192A] rounded-full text-lg text-white w-7 h-7 flex items-center justify-center -top-2 -right-5">
+                      {
+                        pendingRequets.filter(
+                          (pendingRequet: RequestItem) =>
+                            pendingRequet.receiver.username === user.username,
+                        ).length
+                      }
+                    </span>
+                  )}
                 </button>
               </motion.div>
             )}
@@ -162,6 +207,8 @@ function Home() {
               setCurrModal={setCurrModal}
               setIsModal={setIsModal}
               setContacts={setContacts}
+              setPendingRequests={setPendingRequests}
+              pendingRequets={pendingRequets}
             />
           </motion.div>
         )}

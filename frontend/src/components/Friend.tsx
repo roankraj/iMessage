@@ -1,30 +1,32 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useSound } from 'react-sounds';
 
 import type { modal } from '../types';
 import { useAuth } from '../context/AuthContext';
 
+export interface pendingReq {
+  _id: string;
+  username: string;
+}
+
+export interface RequestItem {
+  receiver: pendingReq;
+  sender: pendingReq;
+}
+
+export interface RequestResponse {
+  data: RequestItem[];
+}
+
 interface FriendProps {
   currModal: modal;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
   setContacts: Dispatch<SetStateAction<string[]>>;
-}
-
-interface pendingReq {
-  _id: string;
-  username: string;
-}
-
-interface RequestItem {
-  receiver: pendingReq;
-  sender: pendingReq;
-}
-
-interface RequestResponse {
-  data: RequestItem[];
+  setPendingRequests: Dispatch<SetStateAction<RequestItem[]>>;
+  pendingRequets: RequestItem[];
 }
 
 function Friend({
@@ -32,6 +34,8 @@ function Friend({
   setCurrModal,
   setIsModal,
   setContacts,
+  setPendingRequests,
+  pendingRequets,
 }: FriendProps) {
   const { user } = useAuth();
 
@@ -40,28 +44,13 @@ function Friend({
   const [selected, setSelected] = useState<number>(0);
   const [contact, setContact] = useState<string>('');
 
-  const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
+  const [processing, setProcessing] = useState<boolean>(false);
 
   const { play: playAccept } = useSound('notification/completed');
 
-  useEffect(() => {
-    fetch('http://localhost:3000/api/requests/', {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Error on fetching pending requests');
-
-        return (await res.json()) as RequestResponse;
-      })
-      .then((data) => {
-        setPendingRequests(data.data.map((res: RequestItem) => res));
-      })
-      .catch((err) => console.log(err));
-  }, []);
-
   const handleRequest = async () => {
     try {
+      setProcessing(true);
       const payload = { contactUsername: contact };
 
       const res = await fetch('http://localhost:3000/api/requests/', {
@@ -87,10 +76,13 @@ function Friend({
       setContact('');
     } catch (err) {
       console.log(err);
+    } finally {
+      setProcessing(false);
     }
   };
 
   const handleCancelRequest = (contactUsername: string) => {
+    setProcessing(true);
     const payload = { contactUsername };
 
     fetch('http://localhost:3000/api/requests/cancel', {
@@ -111,13 +103,15 @@ function Friend({
           prev.filter((e) => e.receiver.username !== contactUsername),
         );
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.log(err))
+      .finally(() => setProcessing(false));
   };
 
   const handleAcceptRejectRequest = (
     contactUsername: string,
     status: 'accepted' | 'rejected',
   ) => {
+    setProcessing(true);
     const payload = { contactUsername, status };
 
     fetch('http://localhost:3000/api/requests/', {
@@ -143,7 +137,8 @@ function Friend({
           setContacts((prev) => [...prev, contactUsername]);
         }
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.log(err))
+      .finally(() => setProcessing(false));
   };
 
   return (
@@ -213,6 +208,7 @@ function Friend({
                       className="flex-9/10 bg-(--gray-3) border-none outline-none rounded-2xl p-3"
                     ></input>
                     <button
+                      disabled={processing}
                       type="submit"
                       className="text-4xl hover:cursor-pointer hover:brightness-125 flex flex-1/10 items-center justify-center bg-[#3030E2] rounded-2xl"
                     >
@@ -240,6 +236,7 @@ function Friend({
                               {pendingRequest.receiver.username}
                             </span>
                             <button
+                              disabled={processing}
                               onClick={() =>
                                 handleCancelRequest(
                                   pendingRequest.receiver.username,
@@ -272,6 +269,7 @@ function Friend({
                         </span>
                         <div className="flex gap-9">
                           <button
+                            disabled={processing}
                             onClick={() =>
                               handleAcceptRejectRequest(
                                 pendingRequest.sender.username,
@@ -283,6 +281,7 @@ function Friend({
                             Accept
                           </button>
                           <button
+                            disabled={processing}
                             onClick={() =>
                               handleAcceptRejectRequest(
                                 pendingRequest.sender.username,
