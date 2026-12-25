@@ -201,7 +201,7 @@ function Friend({
                   <span className="text-3xl">
                     Please enter the username to send friend request
                   </span>
-                  <div className="flex text-3xl justify-between gap-4">
+                  <div className="flex  text-3xl justify-between gap-4">
                     <input
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
@@ -210,9 +210,11 @@ function Friend({
                     <button
                       disabled={processing}
                       type="submit"
-                      className="text-4xl hover:cursor-pointer hover:brightness-125 flex flex-1/10 items-center justify-center bg-[#3030E2] rounded-2xl"
+                      className="size-16 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-4xl hover:cursor-pointer hover:brightness-125"
                     >
-                      <ion-icon name="send"></ion-icon>
+                      <span className="flex -rotate-30 translate-x-0.5 -translate-y-0.5">
+                        <ion-icon name="send"></ion-icon>
+                      </span>
                     </button>
                   </div>
                 </form>

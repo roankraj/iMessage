@@ -5,11 +5,17 @@ export interface contact {
   username: string;
 }
 
+export interface group {
+  _id: string;
+  name: string;
+}
+
 export interface User {
   _id: string;
   email: string;
   username: string;
   contacts: contact[];
+  groups: group[];
 }
 
 interface AuthContextType {

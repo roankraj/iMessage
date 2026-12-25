@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { useState } from 'react';
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { modal } from '../types';
@@ -10,6 +11,57 @@ interface GroupProps {
 }
 
 function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
+  const [groupName, setGroupName] = useState<string>('');
+  const [groupId, setGroupId] = useState<string>('');
+  const [processing, setProcessing] = useState<boolean>(false);
+
+  const handleCreatePermaGroup = (name: string) => {
+    setProcessing(true);
+    const payload = { name };
+
+    fetch('http://localhost:3000/api/groups/', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('could not create the group');
+
+        const data = await res.json();
+
+        if (data.status !== 'success')
+          throw new Error('could not create the group');
+
+        console.log(data);
+        setGroupName('');
+      })
+      .catch((err) => console.log(err))
+      .finally(() => setProcessing(false));
+  };
+
+  const handleJoinGroup = (Id: string) => {
+    setProcessing(true);
+
+    fetch(`http://localhost:3000/api/groups/join/${Id}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('could not join the group');
+
+        const data = await res.json();
+
+        if (data.status !== 'success')
+          throw new Error('could not join the group');
+
+        setGroupId('');
+      })
+      .catch((err) => console.log(err))
+      .finally(() => setProcessing(false));
+  };
+
   return (
     <>
       <AnimatePresence mode="popLayout">
@@ -133,36 +185,62 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pt-12 py-11 rounded-3xl w-[35%] flex flex-col gap-6"
+            className="bg-(--bg) border border-(--gray-2) rounded-2xll pl-15 pt-14 py-11 pr-10 rounded-3xl w-[35%] flex flex-col gap-12 relative"
           >
-            <span className="text-3xl">Please enter the name of the group</span>
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="text-3xl flex flex-col gap-6"
+            <button
+              onClick={() => {
+                setIsModal(false);
+                setCurrModal(null);
+              }}
+              className="text-5xl absolute top-1 right-1 hover:cursor-pointer text-[#999999]"
             >
-              <input
-                placeholder="Group Name"
-                className="border border-(--gray-3) w-full p-5 py-4 rounded-xl"
-              ></input>
-              <div className="ml-auto flex items-center text-2xl gap-4">
-                <button
-                  onClick={() => {
-                    setIsModal(false);
-                    setCurrModal(null);
-                  }}
-                  type="button"
-                  className="bg-[#222222] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#1e1e1e]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[#3030E2] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#2323a5]"
-                >
-                  Next
-                </button>
+              <ion-icon
+                name="add-outline"
+                style={{ rotate: '-45deg' }}
+              ></ion-icon>
+            </button>
+            <div className="flex gap-8 items-center">
+              <div className="text-6xl bg-[#3030E2] p-3 flex items-center justify-center rounded-3xl text-[#00061B]">
+                <ion-icon name="people"></ion-icon>
               </div>
-            </form>
+              <div className="flex flex-col gap-1">
+                <h1 className="text-4xl">Create a group</h1>
+                <h2 className="text-2xl font-light text-[#CCCCCC]">
+                  Give your group a name
+                </h2>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3">
+              <span className="font-light text-[#EEEEEE] text-2xl">
+                Group name
+              </span>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleCreatePermaGroup(groupName);
+                }}
+              >
+                <fieldset
+                  disabled={processing}
+                  className="flex items-center text-3xl gap-5"
+                >
+                  <input
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                    className="border-none outline-none bg-[#333333] rounded-2xl p-3 px-4 flex-1"
+                  ></input>
+                  <button
+                    type="submit"
+                    className="size-15 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-white text-5xl [--ionicon-stroke-width:44px] hover:cursor-pointer hover:brightness-125"
+                  >
+                    <ion-icon
+                      name="add-outline"
+                      style={{ translate: '0.5px 0' }}
+                    ></ion-icon>
+                  </button>
+                </fieldset>
+              </form>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -217,38 +295,65 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pt-12 py-11 rounded-3xl w-[35%] flex flex-col gap-6"
+            className="bg-(--bg) border border-(--gray-2) rounded-2xll pl-15 pt-14 py-11 pr-10 rounded-3xl w-[35%] flex flex-col gap-12 relative"
           >
-            <span className="text-3xl">
-              Please enter the code to join a group
-            </span>
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="text-3xl flex flex-col gap-6"
+            <button
+              onClick={() => {
+                setIsModal(false);
+                setCurrModal(null);
+              }}
+              className="text-5xl absolute top-1 right-1 hover:cursor-pointer text-[#999999]"
             >
-              <input
-                placeholder="Group Code"
-                className="border border-(--gray-3) w-full p-5 py-4 rounded-xl"
-              ></input>
-              <div className="ml-auto flex items-center text-2xl gap-4">
-                <button
-                  onClick={() => {
-                    setIsModal(false);
-                    setCurrModal(null);
-                  }}
-                  type="button"
-                  className="bg-[#222222] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#1e1e1e]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[#3030E2] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#2323a5]"
-                >
-                  Next
-                </button>
+              <ion-icon
+                name="add-outline"
+                style={{ rotate: '-45deg' }}
+              ></ion-icon>
+            </button>
+            <div className="flex gap-8 items-center">
+              <div className="text-6xl bg-[#3030E2] p-3 flex items-center justify-center rounded-3xl text-[#00061B]">
+                <ion-icon
+                  name="enter"
+                  style={{ translate: '-3px 0' }}
+                ></ion-icon>
               </div>
-            </form>
+              <div className="flex flex-col gap-1">
+                <h1 className="text-4xl">Join a group</h1>
+                <h2 className="text-2xl font-light text-[#CCCCCC]">
+                  Enter the group code
+                </h2>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3">
+              <span className="font-light text-[#EEEEEE] text-2xl">
+                Group code
+              </span>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleJoinGroup(groupId);
+                }}
+              >
+                <fieldset
+                  disabled={processing}
+                  className="flex items-center text-3xl gap-5"
+                >
+                  <input
+                    value={groupId}
+                    onChange={(e) => setGroupId(e.target.value)}
+                    className="border-none outline-none bg-[#333333] rounded-2xl p-3 px-4 flex-1"
+                  ></input>
+                  <button
+                    type="submit"
+                    className="size-15 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-white text-5xl [--ionicon-stroke-width:44px] hover:cursor-pointer hover:brightness-125"
+                  >
+                    <ion-icon
+                      name="arrow-forward"
+                      style={{ translate: '0.5px 0' }}
+                    ></ion-icon>
+                  </button>
+                </fieldset>
+              </form>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

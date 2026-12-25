@@ -252,6 +252,10 @@ export const getMe = async (req: Request, res: Response) => {
       .populate({
         path: 'contacts',
         select: 'username',
+      })
+      .populate({
+        path: 'groups',
+        select: 'name',
       });
 
     res.status(200).json({
