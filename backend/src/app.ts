@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import userRouter from './routes/userRoutes.js';
 import requestRouter from './routes/requestRoutes.js';
 import messageRouter from './routes/messageRoutes.js';
+import groupRouter from './routes/groupRoutes.js';
 
 const app = express();
 
@@ -25,5 +26,6 @@ app.get('/health', (req, res) => {
 app.use('/api/users', userRouter);
 app.use('/api/requests', requestRouter);
 app.use('/api/messages', messageRouter);
+app.use('/api/groups', groupRouter);
 
 export default app;

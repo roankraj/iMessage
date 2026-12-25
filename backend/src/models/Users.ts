@@ -8,6 +8,7 @@ export interface IUser {
   email: string;
   passwordChangedAt: Date;
   contacts: mongoose.Types.ObjectId[];
+  groups: mongoose.Types.ObjectId[];
   role: 'user' | 'admin';
   isVerified: boolean;
   verifyToken?: string | undefined;
@@ -42,6 +43,7 @@ const usersSchema = new mongoose.Schema<IUser>(
       default: Date.now,
     },
     contacts: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Users' }],
+    groups: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Groups' }],
     role: {
       type: String,
       enum: ['user', 'admin'],
