@@ -7,6 +7,8 @@ import 'dotenv/config';
 import { socketAuth } from './middleware/socketAuth.js';
 import { Messages } from './models/Messages.js';
 import { Users } from './models/Users.js';
+import { Groups } from './models/Groups.js';
+import { group } from 'node:console';
 
 const server = createServer(app);
 const io = new Server(server, {
@@ -26,64 +28,143 @@ io.use(socketAuth);
 io.on('connection', (socket) => {
   const userId = socket.data.userId;
 
-  socket.on('join-room', async (contactId: string, callback) => {
-    const isContact = await Users.exists({
-      _id: contactId,
-      contacts: userId,
-    });
+  socket.on(
+    'join-room',
+    async (data: { id: string; group: boolean }, callback) => {
+      const { id, group } = data;
 
-    if (!isContact)
-      return callback({
-        status: 'fail',
-        message: 'not authorized',
+      if (!group) {
+        const isContact = await Users.exists({
+          _id: id,
+          contacts: userId,
+        });
+
+        if (!isContact)
+          return callback({
+            status: 'fail',
+            message: 'not authorized',
+          });
+
+        const roomId = getRoomId(userId, id);
+
+        socket.join(roomId);
+      } else {
+        if (!mongoose.Types.ObjectId.isValid(id))
+          return callback({
+            status: 'fail',
+            message: 'invalid group',
+          });
+
+        const group = await Groups.findById(id);
+
+        if (!group)
+          return callback({
+            status: 'fail',
+            message: 'invalid group',
+          });
+
+        if (
+          !group.participants.some(
+            (participant) => participant.toString() === userId,
+          )
+        ) {
+          return callback({
+            status: 'fail',
+            message: 'not authorized',
+          });
+        }
+
+        socket.join(id);
+      }
+
+      callback({
+        status: 'success',
+        message: 'joined room successfully',
       });
+    },
+  );
 
-    const roomId = getRoomId(userId, contactId);
+  socket.on('leave-room', (data: { id: string; group: boolean }) => {
+    const { id, group } = data;
 
-    socket.join(roomId);
-
-    callback({
-      status: 'success',
-      message: 'joined room successfully',
-    });
+    if (!group) socket.leave(getRoomId(userId, id));
+    else socket.leave(id);
   });
 
-  socket.on('leave-room', (contactId: string) => {
-    socket.leave(getRoomId(userId, contactId));
-  });
+  socket.on(
+    'send-message',
+    async (data: { id: string; group: boolean; message: string }, callback) => {
+      const { id, group, message } = data;
 
-  socket.on('send-message', async (data, callback) => {
-    const isContact = await Users.exists({
-      _id: data.contactId,
-      contacts: userId,
-    });
+      if (!group) {
+        const isContact = await Users.exists({
+          _id: data.id,
+          contacts: userId,
+        });
 
-    if (!isContact)
-      return callback({
-        status: 'fail',
-        message: 'not authorized',
+        if (!isContact)
+          return callback({
+            status: 'fail',
+            message: 'not authorized',
+          });
+
+        const roomId = getRoomId(userId, id);
+
+        const messageDoc = await Messages.create({
+          roomId,
+          sender: userId,
+          text: message,
+        });
+
+        io.to(roomId).emit('receive-message', {
+          _id: messageDoc._id,
+          sender: messageDoc.sender,
+          text: messageDoc.text,
+        });
+      } else {
+        if (!mongoose.Types.ObjectId.isValid(id))
+          return callback({
+            status: 'fail',
+            message: 'invalid group',
+          });
+
+        const group = await Groups.findById(id);
+
+        if (!group)
+          return callback({
+            status: 'fail',
+            message: 'invalid group',
+          });
+
+        if (
+          !group.participants.some(
+            (participant) => participant.toString() === userId,
+          )
+        ) {
+          return callback({
+            status: 'fail',
+            message: 'not authorized',
+          });
+        }
+        const messageDoc = await Messages.create({
+          roomId: id,
+          sender: userId,
+          text: message,
+        });
+
+        io.to(id).emit('receive-message', {
+          _id: messageDoc._id,
+          sender: messageDoc.sender,
+          text: messageDoc.text,
+        });
+      }
+
+      callback({
+        status: 'success',
+        message: 'message sent successfully',
       });
-
-    const { contactId, message } = data;
-    const roomId = getRoomId(userId, contactId);
-
-    const messageDoc = await Messages.create({
-      roomId,
-      sender: userId,
-      text: message,
-    });
-
-    io.to(roomId).emit('receive-message', {
-      _id: messageDoc._id,
-      sender: messageDoc.sender,
-      text: messageDoc.text,
-    });
-
-    callback({
-      status: 'success',
-      message: 'message sent successfully',
-    });
-  });
+    },
+  );
 
   socket.on('disconnect', () => {});
 });

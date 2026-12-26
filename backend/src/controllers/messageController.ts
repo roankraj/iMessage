@@ -1,6 +1,7 @@
 import { Messages } from '../models/Messages.js';
 import type { Request, Response } from 'express';
 import mongoose from 'mongoose';
+import { Users } from '../models/Users.js';
 
 function getRoomId(user1: string, user2: string): string {
   return [user1, user2].sort().join('_');
@@ -8,19 +9,37 @@ function getRoomId(user1: string, user2: string): string {
 
 export const getMessages = async (req: Request, res: Response) => {
   try {
-    if (!req.userId)
+    const user = await Users.findById(req.userId);
+
+    if (!user)
       return res
         .status(401)
         .json({ status: 'fail', message: 'not authorized' });
 
-    const contactId = req.params.contactId;
+    const id = req.params.contactId;
+    const type = req.query.type;
 
-    if (typeof contactId !== 'string')
+    if (
+      typeof id !== 'string' ||
+      !mongoose.Types.ObjectId.isValid(id) ||
+      (type !== 'direct' && type !== 'group')
+    ) {
       return res
         .status(400)
-        .json({ status: 'fail', message: 'Invalid contact ID' });
+        .json({ status: 'fail', message: 'Invalid conversation' });
+    }
 
-    const roomId = getRoomId(req.userId, contactId);
+    const roomId = type === 'direct' ? getRoomId(user._id.toString(), id) : id;
+
+    const docId = new mongoose.Types.ObjectId(id);
+    if (
+      (type === 'direct' && !user.contacts.includes(docId)) ||
+      (type === 'group' && !user.groups.includes(docId))
+    ) {
+      return res
+        .status(401)
+        .json({ status: 'fail', message: 'not authorized' });
+    }
 
     const messages = await Messages.find({
       roomId,

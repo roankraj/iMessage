@@ -8,6 +8,8 @@ import { socket } from '../socket';
 
 interface props {
   currContact: number;
+  currGroup: number;
+  group: boolean;
 }
 
 interface message {
@@ -16,7 +18,7 @@ interface message {
   text: string;
 }
 
-function Chat({ currContact }: props) {
+function Chat({ currContact, currGroup, group }: props) {
   const { user } = useAuth();
 
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
@@ -36,20 +38,32 @@ function Chat({ currContact }: props) {
   }, []);
 
   useEffect(() => {
-    if (currContact === -1 || !socket.connected) return;
+    if ((!group && currContact === -1) || (group && currGroup === -1)) return;
 
-    socket.emit(
-      'join-room',
-      user.contacts[currContact]._id,
-      (res: { status: string; message: string }) => {
-        console.log(res);
-      },
-    );
+    const id = group
+      ? user.groups[currGroup]._id
+      : user.contacts[currContact]._id;
+
+    const joinRoom = () => {
+      socket.emit(
+        'join-room',
+        { id, group },
+        (res: { status: string; message: string }) => {
+          console.log(res);
+        },
+      );
+    };
+
+    if (socket.connected) joinRoom();
+
+    socket.on('connect', joinRoom);
 
     return () => {
-      socket.emit('leave-room', user.contacts[currContact]._id);
+      socket.off('connect', joinRoom);
+
+      socket.emit('leave-room', { id, group });
     };
-  }, [currContact]);
+  }, [currContact, currGroup, group, user]);
 
   useEffect(() => {
     socket.on('receive-message', (data) =>
@@ -62,10 +76,11 @@ function Chat({ currContact }: props) {
   }, []);
 
   useEffect(() => {
-    if (currContact === -1) return;
+    if ((!group && currContact === -1) || (group && currGroup === -1)) return;
+    setMessages([]);
 
     fetch(
-      `http://localhost:3000/api/messages/${user.contacts[currContact]._id}`,
+      `http://localhost:3000/api/messages/${group ? user.groups[currGroup]._id : user.contacts[currContact]._id}?type=${group ? 'group' : 'direct'}`,
       {
         credentials: 'include',
         headers: {
@@ -84,13 +99,13 @@ function Chat({ currContact }: props) {
         setMessages(data.data.messages);
       })
       .catch((err) => console.log(err));
-  }, [currContact]);
+  }, [currContact, currGroup, group]);
 
   const justOpened = useRef(true);
 
   useLayoutEffect(() => {
     justOpened.current = true;
-  }, [currContact]);
+  }, [currContact, currGroup, group]);
 
   useLayoutEffect(() => {
     const el = chatsContainerRef.current;
@@ -104,8 +119,8 @@ function Chat({ currContact }: props) {
     justOpened.current = false;
   }, [messages]);
 
-  const handleSendText = (contactId: string) => {
-    const data = { contactId, message: text };
+  const handleSendText = (id: string) => {
+    const data = { id, group, message: text };
 
     socket.emit(
       'send-message',
@@ -119,7 +134,7 @@ function Chat({ currContact }: props) {
 
   return (
     <AnimatePresence mode="popLayout">
-      {currContact !== -1 && (
+      {(group ? currGroup !== -1 : currContact !== -1) && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -127,7 +142,11 @@ function Chat({ currContact }: props) {
           transition={{ duration: 0.1 }}
           className="flex-1 relative flex flex-col min-w-0 min-h-0"
         >
-          <ContactBar currContact={currContact} />
+          <ContactBar
+            currContact={currContact}
+            currGroup={currGroup}
+            group={group}
+          />
           <ul
             ref={chatsContainerRef}
             className="flex-1 overflow-y-auto pb-32 scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent"
@@ -160,7 +179,11 @@ function Chat({ currContact }: props) {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleSendText(user.contacts[currContact]._id);
+                handleSendText(
+                  group
+                    ? user.groups[currGroup]._id
+                    : user.contacts[currContact]._id,
+                );
               }}
               className="flex-1 ml-4"
             >

@@ -8,29 +8,34 @@ import { useAuth } from '../context/AuthContext';
 
 interface props {
   contacts: string[];
-  setCurrContact: Dispatch<SetStateAction<number>>;
   currContact: number;
+  currGroup: number;
+  setCurrGroup: Dispatch<SetStateAction<number>>;
+  setCurrContact: Dispatch<SetStateAction<number>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   pendingRequets: RequestItem[];
+  group: boolean;
+  setGroup: Dispatch<SetStateAction<boolean>>;
 }
 
 function Sidebar({
+  currGroup,
+  setCurrGroup,
   contacts,
   setCurrContact,
   currContact,
   setIsModal,
   setCurrModal,
   pendingRequets,
+  group,
+  setGroup,
 }: props) {
   const { user } = useAuth();
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
-  const [contactSearch, setContactSearch] = useState<string>('');
-  const [group, setGroup] = useState<boolean>(false);
-
-  const [currGroup, setCurrGroup] = useState<number>(-1);
+  const [search, setSearch] = useState<string>('');
 
   return (
     <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-84 border-r border-(--gray-6)">
@@ -45,13 +50,15 @@ function Sidebar({
         </button>
       </div>
 
-      {user.contacts.length !== 0 && (
+      {((!group && user.contacts.length !== 0) ||
+        (group && user.groups.length !== 0)) && (
         <form className="bg-(--gray-1) mx-8 mt-5 mb-8 flex items-center gap-2 py-3 px-4 rounded-full text-(--gray-4)">
           <ion-icon name="search-outline" className="text-3xl"></ion-icon>
           <input
             type="text"
-            placeholder="Search your contacts"
-            onChange={(e) => setContactSearch(e.target.value)}
+            value={search}
+            placeholder={`Search your ${group ? 'groups' : 'contacts'}`}
+            onChange={(e) => setSearch(e.target.value)}
             className="text-2xl text-white flex-1 outline-none border-none"
           ></input>
         </form>
@@ -62,7 +69,7 @@ function Sidebar({
           <AnimatePresence mode="popLayout">
             {contacts.map(
               (contact, index) =>
-                contact.toLowerCase().startsWith(contactSearch) && (
+                contact.toLowerCase().startsWith(search.toLowerCase()) && (
                   <motion.li
                     initial={{ opacity: 1, y: 0 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -97,7 +104,7 @@ function Sidebar({
           <AnimatePresence mode="popLayout">
             {user.groups.map(
               (group, index) =>
-                group.name.toLowerCase().startsWith(contactSearch) && (
+                group.name.toLowerCase().startsWith(search.toLowerCase()) && (
                   <motion.li
                     initial={{ opacity: 1, y: 0 }}
                     animate={{ opacity: 1, y: 0 }}

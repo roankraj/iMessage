@@ -4,14 +4,22 @@ import type { modal } from '../../types';
 
 interface props {
   currContact: number;
+  currGroup: number;
+  group: boolean;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
 }
 
-function AddFriend({ currContact, setCurrModal, setIsModal }: props) {
+function AddFriend({
+  currContact,
+  currGroup,
+  group,
+  setCurrModal,
+  setIsModal,
+}: props) {
   return (
     <AnimatePresence mode="popLayout">
-      {currContact == -1 && (
+      {(group ? currGroup === -1 : currContact === -1) && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

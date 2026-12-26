@@ -16,7 +16,11 @@ function Home() {
 
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
+  const [group, setGroup] = useState<boolean>(false);
+
   const [currContact, setCurrContact] = useState<number>(-1);
+  const [currGroup, setCurrGroup] = useState<number>(-1);
+
   const [contacts, setContacts] = useState<string[]>([]);
 
   const [isModal, setIsModal] = useState<boolean>(false);
@@ -53,12 +57,18 @@ function Home() {
         setIsModal={setIsModal}
         setCurrModal={setCurrModal}
         pendingRequets={pendingRequets}
+        currGroup={currGroup}
+        setCurrGroup={setCurrGroup}
+        group={group}
+        setGroup={setGroup}
       />
 
-      <Chat currContact={currContact} />
+      <Chat currContact={currContact} currGroup={currGroup} group={group} />
 
       <AddFriend
         currContact={currContact}
+        currGroup={currGroup}
+        group={group}
         setCurrModal={setCurrModal}
         setIsModal={setIsModal}
       />

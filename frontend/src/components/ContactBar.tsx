@@ -1,6 +1,12 @@
 import { useAuth } from '../context/AuthContext';
 
-function ContactBar({ currContact }: { currContact: number }) {
+interface props {
+  currContact: number;
+  group: boolean;
+  currGroup: number;
+}
+
+function ContactBar({ currContact, group, currGroup }: props) {
   const { user } = useAuth();
 
   if (!user) return <div className="text-black">...</div>;
@@ -13,7 +19,9 @@ function ContactBar({ currContact }: { currContact: number }) {
         </button>
         <div className="flex flex-col justify-center">
           <span className="text-3xl hover:underline hover:cursor-pointer">
-            {user.contacts[currContact]?.username}
+            {group
+              ? user.groups[currGroup]?.name
+              : user.contacts[currContact]?.username}
           </span>
 
           {/* <motion.span
