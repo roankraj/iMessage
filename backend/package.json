@@ -19,6 +19,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^6.4.24",
     "@types/validator": "^13.15.11",
@@ -27,6 +28,7 @@
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "cloudinary": "^2.12.1",
     "cookie": "^2.0.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -36,6 +38,7 @@
     "mailtrap": "^6.3.1",
     "mongodb": "^7.10.1",
     "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
     "nodemailer": "^10.6.8",
     "socket.io": "^4.8.4",
     "validator": "^13.15.35"

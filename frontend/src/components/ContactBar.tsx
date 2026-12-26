@@ -14,7 +14,9 @@ function ContactBar({ currContact, group, currGroup }: props) {
   return (
     <div className="bg-(--bg-dark) border-b border-(--gray-6) flex items-center p-4 pl-7">
       <div className="flex items-center flex-1 gap-5">
-        <button className={`text-5xl hover:cursor-pointer`}>
+        <button
+          className={`text-5xl hover:cursor-pointer flex items-center justify-center`}
+        >
           <ion-icon name="person-circle"></ion-icon>
         </button>
         <div className="flex flex-col justify-center">

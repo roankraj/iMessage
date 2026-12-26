@@ -43,7 +43,9 @@ export const getMessages = async (req: Request, res: Response) => {
 
     const messages = await Messages.find({
       roomId,
-    }).select('_id sender text');
+    })
+      .select('_id sender text')
+      .populate('sender', 'username profilePic');
 
     res.status(200).json({ status: 'success', data: { messages } });
   } catch (err) {

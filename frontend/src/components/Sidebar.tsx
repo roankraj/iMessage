@@ -80,10 +80,16 @@ function Sidebar({
                     }
                     className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer ${index === currContact ? 'bg-[rgba(97,40,196,0.8)]' : 'hover:bg-(--gray-1)'}`}
                   >
-                    <ion-icon
-                      name="person-circle"
-                      className={`text-7xl shrink-0 white`}
-                    ></ion-icon>
+                    <img
+                      alt="Avatar"
+                      className="size-17 shrink-0 rounded-full"
+                      src={`${
+                        user.contacts[index].profilePic &&
+                        user.contacts[index].profilePic.url
+                          ? user.contacts[index].profilePic?.url
+                          : 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M256%2048C141.31%2048%2048%20141.31%2048%20256s93.31%20208%20208%20208%20208-93.31%20208-208S370.69%2048%20256%2048m-50.22%20116.82C218.45%20151.39%20236.28%20144%20256%20144s37.39%207.44%2050.11%2020.94c12.89%2013.68%2019.16%2032.06%2017.68%2051.82C320.83%20256%20290.43%20288%20256%20288s-64.89-32-67.79-71.25c-1.47-19.92%204.79-38.36%2017.57-51.93M256%20432a175.5%20175.5%200%200%201-126-53.22%20122.9%20122.9%200%200%201%2035.14-33.44C190.63%20329%20222.89%20320%20256%20320s65.37%209%2090.83%2025.34A122.9%20122.9%200%200%201%20382%20378.78%20175.45%20175.45%200%200%201%20256%20432%22%2F%3E%3C%2Fsvg%3E'
+                      }`}
+                    />
 
                     <div className="flex flex-col min-w-0">
                       <span className="text-3xl">{contact}</span>
@@ -136,10 +142,15 @@ function Sidebar({
 
       <div className="ml-9 mr-9 my-7 py-2 px-3 flex items-center gap-4 rounded-2xl bg-(--gray-2) relative">
         <button className="flex items-center justify-center">
-          <ion-icon
-            name="person-circle"
-            className="text-6xl text-purple-500 hover:text-purple-400 hover:cursor-pointer"
-          ></ion-icon>
+          <img
+            alt="Avatar"
+            className="size-15 shrink-0 rounded-full"
+            src={`${
+              user.profilePic && user.profilePic.url
+                ? user.profilePic?.url
+                : 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20class%3D%22ionicon%22%20fill%3D%22%23c084fc%22%3E%3Cpath%20d%3D%22M256%2048C141.31%2048%2048%20141.31%2048%20256s93.31%20208%20208%20208%20208-93.31%20208-208S370.69%2048%20256%2048m-50.22%20116.82C218.45%20151.39%20236.28%20144%20256%20144s37.39%207.44%2050.11%2020.94c12.89%2013.68%2019.16%2032.06%2017.68%2051.82C320.83%20256%20290.43%20288%20256%20288s-64.89-32-67.79-71.25c-1.47-19.92%204.79-38.36%2017.57-51.93M256%20432a175.5%20175.5%200%200%201-126-53.22%20122.9%20122.9%200%200%201%2035.14-33.44C190.63%20329%20222.89%20320%20256%20320s65.37%209%2090.83%2025.34A122.9%20122.9%200%200%201%20382%20378.78%20175.45%20175.45%200%200%201%20256%20432%22%2F%3E%3C%2Fsvg%3E'
+            }`}
+          />
         </button>
         <div className="flex-1 flex flex-col">
           <span className="text-2xl">{user?.username}</span>

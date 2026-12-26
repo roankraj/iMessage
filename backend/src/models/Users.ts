@@ -10,6 +10,10 @@ export interface IUser {
   contacts: mongoose.Types.ObjectId[];
   groups: mongoose.Types.ObjectId[];
   role: 'user' | 'admin';
+  profilePic: {
+    url: string | null;
+    public_id: string | null;
+  };
   isVerified: boolean;
   verifyToken?: string | undefined;
   verifyExpires?: Date | undefined;
@@ -48,6 +52,16 @@ const usersSchema = new mongoose.Schema<IUser>(
       type: String,
       enum: ['user', 'admin'],
       default: 'user',
+    },
+    profilePic: {
+      url: {
+        type: String,
+        default: null,
+      },
+      public_id: {
+        type: String,
+        default: null,
+      },
     },
     isVerified: {
       type: Boolean,

@@ -3,6 +3,10 @@ import { createContext, useContext } from 'react';
 export interface contact {
   _id: string;
   username: string;
+  profilePic?: {
+    url: string | null;
+    public_id: string | null;
+  };
 }
 
 export interface group {
@@ -16,6 +20,10 @@ export interface User {
   username: string;
   contacts: contact[];
   groups: group[];
+  profilePic?: {
+    url: string | null;
+    public_id: string | null;
+  };
 }
 
 interface AuthContextType {

@@ -10,6 +10,8 @@ import { Users } from '../models/Users.js';
 import { sendToken } from './authController.js';
 import { sendEmail } from '../util/email.js';
 import type { IUser } from '../models/Users.js';
+import uploadToCloudinary from '../util/uploadToCloudinary.js';
+import cloudinary from '../config/cloudinary.js';
 
 export const verifyEmail = async (req: Request, res: Response) => {
   try {
@@ -248,10 +250,10 @@ export const deleteUserById = async (req: Request, res: Response) => {
 export const getMe = async (req: Request, res: Response) => {
   try {
     const user = await Users.findById(req.userId)
-      .select('username email')
+      .select('username email profilePic')
       .populate({
         path: 'contacts',
-        select: 'username',
+        select: 'username profilePic',
       })
       .populate({
         path: 'groups',
@@ -317,6 +319,46 @@ export const deleteContact = async (req: Request, res: Response) => {
     });
 
     res.status(204).send();
+  } catch (err) {
+    res.status(500).json({
+      status: 'error',
+      error: err,
+    });
+  }
+};
+
+export const uploadProfilePic = async (req: Request, res: Response) => {
+  try {
+    if (!req.file)
+      return res.status(400).json({
+        message: 'No image provided',
+      });
+
+    const result = await uploadToCloudinary(req.file.buffer);
+
+    const user = await Users.findByIdAndUpdate(
+      req.userId,
+      {
+        profilePic: {
+          url: result.secure_url,
+          public_id: result.public_id,
+        },
+      },
+      { new: true },
+    );
+
+    if (!user) {
+      await cloudinary.uploader.destroy(result.public_id);
+
+      return res.status(404).json({
+        message: 'User not found',
+      });
+    }
+
+    res.status(200).json({
+      status: 'success',
+      data: { profilePic: user.profilePic },
+    });
   } catch (err) {
     res.status(500).json({
       status: 'error',

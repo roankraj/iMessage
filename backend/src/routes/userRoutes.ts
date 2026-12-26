@@ -10,9 +10,11 @@ import {
   signup,
   verifyEmail,
   getMe,
+  uploadProfilePic,
 } from '../controllers/userController.js';
 
 import { protect, restrictTo } from '../controllers/authController.js';
+import { upload } from '../middleware/upload.js';
 
 const router = express.Router();
 
@@ -26,6 +28,9 @@ router.use(protect);
 router.route('/').get(restrictTo('admin'), getAllUsers);
 router.route('/me').get(getMe);
 router.route('/contacts').get(getContacts).delete(deleteContact);
+router
+  .route('/profile-pic')
+  .post(upload.single('profilePic'), uploadProfilePic);
 
 router
   .route('/:id')

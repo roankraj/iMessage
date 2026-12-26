@@ -96,13 +96,23 @@ io.on('connection', (socket) => {
     async (data: { id: string; group: boolean; message: string }, callback) => {
       const { id, group, message } = data;
 
-      if (!group) {
-        const isContact = await Users.exists({
-          _id: data.id,
-          contacts: userId,
+      const user = await Users.findById(userId);
+      if (!user)
+        return callback({
+          status: 'fail',
+          message: 'not authorized',
         });
 
-        if (!isContact)
+      if (!mongoose.Types.ObjectId.isValid(id))
+        return callback({
+          status: 'fail',
+          message: 'invalid group',
+        });
+
+      const docId = new mongoose.Types.ObjectId(id);
+
+      if (!group) {
+        if (!user.contacts.includes(docId))
           return callback({
             status: 'fail',
             message: 'not authorized',
@@ -118,16 +128,10 @@ io.on('connection', (socket) => {
 
         io.to(roomId).emit('receive-message', {
           _id: messageDoc._id,
-          sender: messageDoc.sender,
+          sender: { _id: user._id, username: user.username },
           text: messageDoc.text,
         });
       } else {
-        if (!mongoose.Types.ObjectId.isValid(id))
-          return callback({
-            status: 'fail',
-            message: 'invalid group',
-          });
-
         const group = await Groups.findById(id);
 
         if (!group)
@@ -146,6 +150,7 @@ io.on('connection', (socket) => {
             message: 'not authorized',
           });
         }
+
         const messageDoc = await Messages.create({
           roomId: id,
           sender: userId,
@@ -154,7 +159,7 @@ io.on('connection', (socket) => {
 
         io.to(id).emit('receive-message', {
           _id: messageDoc._id,
-          sender: messageDoc.sender,
+          sender: { _id: user._id, username: user.username },
           text: messageDoc.text,
         });
       }
