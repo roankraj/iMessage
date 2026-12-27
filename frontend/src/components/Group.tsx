@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { modal } from '../types';
 
+import { useErrorSuccess } from '../context/ErrorSuccessContext';
+
 interface GroupProps {
   currModal: modal;
   setCurrModal: Dispatch<SetStateAction<modal>>;
@@ -14,6 +16,8 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
   const [groupName, setGroupName] = useState<string>('');
   const [groupId, setGroupId] = useState<string>('');
   const [processing, setProcessing] = useState<boolean>(false);
+
+  const showErrorSuccess = useErrorSuccess();
 
   const handleCreatePermaGroup = (name: string) => {
     setProcessing(true);
@@ -26,17 +30,18 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
       body: JSON.stringify(payload),
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error('could not create the group');
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          showErrorSuccess(
+            data?.message || 'Something went wrong',
+            'bg-red-700',
+          );
+          return;
+        }
 
-        const data = await res.json();
-
-        if (data.status !== 'success')
-          throw new Error('could not create the group');
-
-        console.log(data);
         setGroupName('');
       })
-      .catch((err) => console.log(err))
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 
@@ -49,16 +54,16 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
       headers: { 'Content-Type': 'application/json' },
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error('could not join the group');
-
         const data = await res.json();
 
-        if (data.status !== 'success')
-          throw new Error('could not join the group');
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return;
+        }
 
         setGroupId('');
       })
-      .catch((err) => console.log(err))
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 

@@ -5,6 +5,7 @@ import { useSound } from 'react-sounds';
 
 import type { modal } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useErrorSuccess } from '../context/ErrorSuccessContext';
 
 export interface pendingReq {
   _id: string;
@@ -39,14 +40,14 @@ function Friend({
 }: FriendProps) {
   const { user } = useAuth();
 
-  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
-
   const [selected, setSelected] = useState<number>(0);
   const [contact, setContact] = useState<string>('');
-
   const [processing, setProcessing] = useState<boolean>(false);
 
   const { play: playAccept } = useSound('notification/completed');
+
+  const showErrorSuccess = useErrorSuccess();
+  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
   const handleRequest = async () => {
     try {
@@ -60,11 +61,12 @@ function Friend({
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error('Request failed');
-
       const data = await res.json();
 
-      if (data.status !== 'success') throw new Error('Request failed');
+      if (!res.ok) {
+        showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+        return;
+      }
 
       const newPendingRequest: RequestItem = {
         receiver: { _id: data.data.receiver, username: contact },
@@ -75,7 +77,7 @@ function Friend({
 
       setContact('');
     } catch (err) {
-      console.log(err);
+      showErrorSuccess('Cannot reach the server', 'bg-red-700');
     } finally {
       setProcessing(false);
     }
@@ -92,18 +94,18 @@ function Friend({
       body: JSON.stringify(payload),
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error('Could not cancel the request');
-
         const data = await res.json();
 
-        if (data.status !== 'success')
-          throw new Error('Could not cancel the request');
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return;
+        }
 
         setPendingRequests((prev) =>
           prev.filter((e) => e.receiver.username !== contactUsername),
         );
       })
-      .catch((err) => console.log(err))
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 
@@ -121,12 +123,12 @@ function Friend({
       body: JSON.stringify(payload),
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error('Could not process the request');
-
         const data = await res.json();
 
-        if (data.status !== 'success')
-          throw new Error('Could not process the request');
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return;
+        }
 
         setPendingRequests((prev) =>
           prev.filter((e) => e.sender.username !== contactUsername),
@@ -137,7 +139,7 @@ function Friend({
           setContacts((prev) => [...prev, contactUsername]);
         }
       })
-      .catch((err) => console.log(err))
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 

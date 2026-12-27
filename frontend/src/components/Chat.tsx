@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useAuth } from '../context/AuthContext';
+import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { socket } from '../socket';
 
 interface props {
@@ -24,14 +25,15 @@ interface message {
 
 function Chat({ currContact, currGroup, group }: props) {
   const { user } = useAuth();
-
-  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
+  const showErrorSuccess = useErrorSuccess();
 
   const [typing, setTyping] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
 
   const [messages, setMessages] = useState<message[]>([]);
   const chatsContainerRef = useRef<HTMLUListElement>(null);
+
+  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
   useEffect(() => {
     socket.connect();
@@ -91,16 +93,16 @@ function Chat({ currContact, currGroup, group }: props) {
       },
     )
       .then(async (res) => {
-        if (!res.ok) throw new Error('failed to get the messages');
-
         const data = await res.json();
 
-        if (data.status !== 'success')
-          throw new Error('failed to get the messages');
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return;
+        }
 
         setMessages(data.data.messages);
       })
-      .catch((err) => console.log(err));
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'));
   }, [currContact, currGroup, group]);
 
   const justOpened = useRef(true);
@@ -129,7 +131,11 @@ function Chat({ currContact, currGroup, group }: props) {
       data,
       (res: { status: string; message: string }) => {
         if (res.status === 'success') setText('');
-        else console.log(res.message);
+        else
+          showErrorSuccess(
+            res.message ?? 'Something went wrong',
+            'bg-red-700',
+          );
       },
     );
   };

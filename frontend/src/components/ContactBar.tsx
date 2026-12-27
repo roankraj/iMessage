@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
+import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { useState } from 'react';
 
 interface props {
@@ -12,6 +13,8 @@ function ContactBar({ currContact, group, currGroup }: props) {
   const { user } = useAuth();
   const [dropdown, setDropdown] = useState<boolean>(false);
   const [processing, setProcessing] = useState<boolean>(false);
+
+  const showErrorSuccess = useErrorSuccess();
 
   if (!user) return <div className="text-black">...</div>;
 
@@ -27,9 +30,12 @@ function ContactBar({ currContact, group, currGroup }: props) {
       },
     )
       .then(async (res) => {
-        if (!res.ok) throw new Error('could not leave the group');
+        if (!res.ok) {
+          showErrorSuccess('Something went wrong', 'bg-red-700');
+          return;
+        }
       })
-      .catch((err) => console.log(err))
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 
@@ -46,10 +52,15 @@ function ContactBar({ currContact, group, currGroup }: props) {
       body: JSON.stringify({ contactId: user.contacts[currContact]._id }),
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error('could not leave the group');
-        console.log('deleted contact successfully');
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          showErrorSuccess(
+            data?.message || 'Something went wrong',
+            'bg-red-700',
+          );
+        }
       })
-      .catch((err) => console.log(err))
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 

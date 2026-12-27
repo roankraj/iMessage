@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { Route, Routes, Navigate } from 'react-router';
 
 import { AuthContext } from './context/AuthContext';
+import { useErrorSuccess } from './context/ErrorSuccessContext';
 import type { User } from './context/AuthContext';
 
 const API: string = 'http://localhost:3000/api';
@@ -12,21 +13,32 @@ const API: string = 'http://localhost:3000/api';
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loggedin, setLoggedin] = useState<boolean | null>(null);
+  const showErrorSuccess = useErrorSuccess();
 
   async function getMe() {
-    const res = await fetch(`${API}/users/me`, {
-      credentials: 'include',
-    });
+    try {
+      const res = await fetch(`${API}/users/me`, {
+        credentials: 'include',
+      });
 
-    if (!res.ok) {
+      const data = await res.json();
+
+      if (!res.ok) {
+        setUser(null);
+        setLoggedin(false);
+
+        showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+
+        return;
+      }
+
+      setUser(data.data.user);
+      setLoggedin(true);
+    } catch (err) {
       setUser(null);
       setLoggedin(false);
-      return;
+      showErrorSuccess('Cannot reach the server', 'bg-red-700');
     }
-
-    const data = await res.json();
-    setUser(data.data.user);
-    setLoggedin(true);
   }
 
   useEffect(() => {

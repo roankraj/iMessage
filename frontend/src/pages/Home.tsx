@@ -11,12 +11,11 @@ import { useState, useEffect } from 'react';
 import type { modal } from '../types';
 import type { RequestItem, RequestResponse } from '../components/Friend';
 import { useAuth } from '../context/AuthContext';
+import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import Sidebar from '../components/Sidebar';
 
 function Home() {
   const { user } = useAuth();
-
-  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
 
   const [group, setGroup] = useState<boolean>(false);
 
@@ -30,6 +29,10 @@ function Home() {
 
   const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
 
+  const showErrorSuccess = useErrorSuccess();
+
+  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
+
   useEffect(() => {
     setContacts(user.contacts.map((el) => el.username));
   }, []);
@@ -40,14 +43,20 @@ function Home() {
       headers: { 'Content-Type': 'application/json' },
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error('Error on fetching pending requests');
+        const data = await res.json();
 
-        return (await res.json()) as RequestResponse;
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return null;
+        }
+
+        return data as RequestResponse;
       })
       .then((data) => {
+        if (!data) return;
         setPendingRequests(data.data.map((res: RequestItem) => res));
       })
-      .catch((err) => console.log(err));
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'));
   }, []);
 
   return (

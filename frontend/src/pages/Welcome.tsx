@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router';
 
+import { useErrorSuccess } from '../context/ErrorSuccessContext';
+
 interface UserForm {
   username?: string;
   email: string;
@@ -23,13 +25,13 @@ function Welcome({
   const [password, setPassword] = useState<string>('');
 
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string>('');
+
+  const showErrorSuccess = useErrorSuccess();
 
   const navigate = useNavigate();
 
   function login() {
     setLoading(true);
-    setError('');
 
     const user: UserForm = {
       email: email,
@@ -42,26 +44,18 @@ function Welcome({
       credentials: 'include',
       body: JSON.stringify(user),
     })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error('Login failed');
-        }
+      .then(async (res) => {
+        const data = await res.json();
 
-        return res.json();
-      })
-      .then(async (data) => {
-        if (data.status !== 'success') throw new Error('some error happened');
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return;
+        }
 
         await onLogin();
         navigate('/', { replace: true });
       })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
-
-        setTimeout(() => {
-          setError('');
-        }, 5000);
-      })
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => {
         setLoading(false);
       });
@@ -69,7 +63,6 @@ function Welcome({
 
   function signup() {
     setLoading(true);
-    setError('');
 
     const user: UserForm = {
       username: username,
@@ -82,25 +75,17 @@ function Welcome({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(user),
     })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error('Registration failed');
-        }
+      .then(async (res) => {
+        const data = await res.json();
 
-        return res.json();
-      })
-      .then((data) => {
-        if (data.status !== 'success') throw new Error('some error happened');
+        if (!res.ok) {
+          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          return;
+        }
 
         setSelected(3);
       })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
-
-        setTimeout(() => {
-          setError('');
-        }, 5000);
-      })
+      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => {
         setLoading(false);
       });
@@ -143,21 +128,7 @@ function Welcome({
           </li>
         </ul>
       </div>
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="bg-red-700 text-2xl top-15 left-1/2 absolute -translate-x-1/2 p-5 py-2 rounded-sm"
-            >
-              {`Error: ${error}`}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {selected == 0 && (
           <div className="m-auto flex flex-col gap-9 w-[38%]">
             <h1 className="font-medium text-4xl mb-1">Login to your account</h1>
