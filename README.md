@@ -1,6 +1,6 @@
 # iMessage
 
-A full-stack, real-time messaging application built with the MERN stack and TypeScript. It provides authenticated user accounts, contact management, one-to-one messaging, and persistent groups.
+A full-stack, real-time messaging application built with the MERN stack and TypeScript. It supports authenticated accounts, contacts, persistent groups, profile pictures, and both direct and group conversations.
 
 ## Features
 
@@ -9,10 +9,11 @@ A full-stack, real-time messaging application built with the MERN stack and Type
 - Protected API routes and role-based protection for administrative user routes
 - Send, cancel, accept, and reject contact requests
 - View and manage contacts
+- Upload profile pictures to Cloudinary
 - Create persistent groups, then join or leave groups
-- Persist direct messages in MongoDB
-- Load existing messages for a contact
-- Send and receive real-time direct messages with Socket.IO
+- Persist and retrieve both direct and group messages from MongoDB
+- Send and receive real-time direct and group messages with Socket.IO
+- Display sender names and profile pictures for group messages
 
 ## Tech stack
 
@@ -36,6 +37,8 @@ A full-stack, real-time messaging application built with the MERN stack and Type
 - JSON Web Tokens
 - HTTP-only cookies
 - Nodemailer and Mailtrap
+- Multer
+- Cloudinary
 
 ## Project structure
 
@@ -88,6 +91,11 @@ EMAIL_PORT=your-smtp-port
 EMAIL_USER=your-smtp-username
 EMAIL_PASS=your-smtp-password
 MAILTRAP_TOKEN=your-mailtrap-token
+
+# Profile-picture uploads
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
 ```
 
 With `MODE=DEV`, the server connects to a local MongoDB database named `iMessage` at `mongodb://127.0.0.1:27017/iMessage`. For non-development mode, it uses the MongoDB connection settings above.
@@ -126,21 +134,23 @@ All protected endpoints require the authentication cookie created at login.
 | Requests | `POST /api/requests` | Send a contact request |
 | Requests | `PATCH /api/requests` | Accept or reject a contact request |
 | Requests | `PATCH /api/requests/cancel` | Cancel a sent contact request |
-| Messages | `GET /api/messages/:contactId` | Retrieve direct-message history |
+| Profile | `POST /api/users/profile-pic` | Upload a profile picture as `multipart/form-data` using the `profilePic` field |
+| Messages | `GET /api/messages/:id?type=direct` | Retrieve direct-message history for a contact |
+| Messages | `GET /api/messages/:id?type=group` | Retrieve group-message history for a group the user belongs to |
 | Groups | `POST /api/groups` | Create a persistent group |
 | Groups | `PATCH /api/groups/join/:groupId` | Join a group |
 | Groups | `PATCH /api/groups/leave/:groupId` | Leave a group |
 
-## Real-time messaging
+## Messaging and real-time events
 
-Socket.IO runs on the same backend server and uses the authentication cookie during the handshake. A client joins a deterministic room based on the two participant IDs.
+Socket.IO runs on the same backend server and authenticates the handshake with the HTTP-only cookie. The client joins either a deterministic direct-message room based on the two participant IDs or a room named after the selected group ID.
 
-- `join-room` joins the selected contact's direct-message room.
-- `leave-room` leaves that room.
-- `send-message` stores a message and broadcasts it to the room.
-- `receive-message` delivers a new message to connected room members.
+- `join-room` joins the selected direct or group conversation.
+- `leave-room` leaves that conversation.
+- `send-message` validates membership, stores a message, and broadcasts it to the room.
+- `receive-message` delivers the message, including sender information, to connected room members.
 
-Only authenticated contacts are authorized to join a direct-message room or send messages to one another.
+Direct conversations are restricted to contacts. Group conversations are restricted to group participants. Message history uses the same authorization rules before returning stored messages.
 
 ## Scripts
 

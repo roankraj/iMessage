@@ -314,8 +314,27 @@ export const deleteContact = async (req: Request, res: Response) => {
   try {
     const { contactId } = req.body;
 
+    if (!contactId)
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'provide the contact id' });
+
+    const isContact = await Users.find({
+      _id: req.userId,
+      contant: contactId,
+    });
+
+    if (!isContact)
+      return res
+        .status(401)
+        .json({ status: 'fail', message: 'not authorized' });
+
     await Users.findByIdAndUpdate(req.userId, {
       $pull: { contacts: contactId },
+    });
+
+    await Users.findByIdAndUpdate(contactId, {
+      $pull: { contacts: req.userId },
     });
 
     res.status(204).send();

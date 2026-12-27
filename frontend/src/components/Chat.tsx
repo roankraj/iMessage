@@ -52,9 +52,7 @@ function Chat({ currContact, currGroup, group }: props) {
       socket.emit(
         'join-room',
         { id, group },
-        (res: { status: string; message: string }) => {
-          console.log(res);
-        },
+        (res: { status: string; message: string }) => {},
       );
     };
 
@@ -143,8 +141,6 @@ function Chat({ currContact, currGroup, group }: props) {
     return messages[index - 1].sender._id !== messages[index].sender._id;
   }
 
-  console.log(messages);
-
   return (
     <AnimatePresence mode="popLayout">
       {(group ? currGroup !== -1 : currContact !== -1) && (
@@ -173,7 +169,6 @@ function Chat({ currContact, currGroup, group }: props) {
                   <button
                     className={`${isFirstOfContact(index) ? '' : 'invisible'}`}
                   >
-                    {/* <ion-icon name="person-circle"></ion-icon> */}
                     <img
                       className="size-9 rounded-full"
                       alt="avatar"

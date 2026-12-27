@@ -2,6 +2,8 @@ import Group from '../components/Group';
 import Friend from '../components/Friend';
 import AddFriend from '../components/chatScreen/addFriend';
 import Chat from '../components/Chat';
+import NoSelected from '../components/chatScreen/noSelected';
+import AddGroup from '../components/chatScreen/addGroup';
 
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
@@ -65,9 +67,19 @@ function Home() {
 
       <Chat currContact={currContact} currGroup={currGroup} group={group} />
 
-      <AddFriend
+      <NoSelected
         currContact={currContact}
         currGroup={currGroup}
+        group={group}
+      />
+
+      <AddFriend
+        group={group}
+        setCurrModal={setCurrModal}
+        setIsModal={setIsModal}
+      />
+
+      <AddGroup
         group={group}
         setCurrModal={setCurrModal}
         setIsModal={setIsModal}

@@ -3,23 +3,19 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { modal } from '../../types';
 
 interface props {
-  currContact: number;
-  currGroup: number;
   group: boolean;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
 }
 
-function AddFriend({
-  currContact,
-  currGroup,
-  group,
-  setCurrModal,
-  setIsModal,
-}: props) {
+import { useAuth } from '../../context/AuthContext';
+
+function AddFriend({ group, setCurrModal, setIsModal }: props) {
+  const { user } = useAuth();
+
   return (
     <AnimatePresence mode="popLayout">
-      {(group ? currGroup === -1 : currContact === -1) && (
+      {!group && user?.contacts.length === 0 && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
