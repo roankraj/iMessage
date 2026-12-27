@@ -1,4 +1,4 @@
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import validator from 'validator';
 import type { HydratedDocument } from 'mongoose';
@@ -13,7 +13,7 @@ import type { IUser } from '../models/Users.js';
 import uploadToCloudinary from '../util/uploadToCloudinary.js';
 import cloudinary from '../config/cloudinary.js';
 
-export const verifyEmail = async (req: Request, res: Response) => {
+export const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const hashed = crypto
       .createHash('sha256')
@@ -57,7 +57,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
 
     res.status(200).json({ status: 'success', message: 'Email verified' });
   } catch (err) {
-    res.status(500).json({ status: 'error', err });
+    next(err);
   }
 };
 
@@ -85,50 +85,59 @@ const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
   });
 };
 
-export const signup = async (req: Request, res: Response) => {
-  const { username, email, password } = req.body;
-  if (!username || !email || !password)
-    return res
-      .status(400)
-      .json({ status: 'fail', message: 'Please provide all the details' });
-
-  if (!validator.isEmail(email))
-    return res.status(400).json({ status: 'fail', message: 'Invalid email' });
-
-  const user = await Users.create({ username, email, password });
-
+export const signup = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await sendVerificationEmail(user);
-  } catch (err) {
-    console.log('Email verification error:\n', err);
-  }
+    const { username, email, password } = req.body;
 
-  res.status(201).json({
-    status: 'success',
-    data: { id: user._id, username: user.username, email: user.email },
-  });
+    if (
+      typeof username !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !username.trim() ||
+      !email.trim() ||
+      !password
+    ) {
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'Username, email, and password are required' });
+    }
 
-  try {
-  } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
+    if (!validator.isEmail(email))
+      return res.status(400).json({ status: 'fail', message: 'Invalid email' });
+
+    const user = await Users.create({
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
+      password,
     });
+
+    try {
+      await sendVerificationEmail(user);
+    } catch (err) {
+      console.error('Email verification error:', err);
+    }
+
+    res.status(201).json({
+      status: 'success',
+      data: { id: user._id, username: user.username, email: user.email },
+    });
+  } catch (err) {
+    next(err);
   }
 };
 
-export const login = async (req: Request, res: Response) => {
+export const login = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return res.status(400).json({
         status: 'fail',
         message: 'Please provide both email and password',
       });
     }
 
-    const user = await Users.findOne({ email }).select('+password');
+    const user = await Users.findOne({ email: email.trim().toLowerCase() }).select('+password');
 
     if (!user) {
       return res.status(401).json({
@@ -157,23 +166,20 @@ export const login = async (req: Request, res: Response) => {
       status: 'success',
     });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const logout = (req: Request, res: Response) => {
+export const logout = (req: Request, res: Response, next: NextFunction) => {
   try {
     res.clearCookie('token');
     res.status(200).json({ status: 'success' });
   } catch (err) {
-    res.status(500).json({ status: 'error', err });
+    next(err);
   }
 };
 
-export const createUser = async (req: Request, res: Response) => {
+export const createUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { username, email, password } = req.body;
     const user = await Users.create({ username, email, password });
@@ -183,34 +189,28 @@ export const createUser = async (req: Request, res: Response) => {
       data: { id: user._id, username: user.username, email: user.email },
     });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const getOneUser = async (req: Request, res: Response) => {
+export const getOneUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await Users.findById(req.params.id);
 
     if (!user) {
       return res.status(404).json({
-        status: 'error',
-        error: 'User not found',
+        status: 'fail',
+        message: 'User not found',
       });
     }
 
     res.status(200).json({ status: 'success', data: { user } });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const getAllUsers = async (req: Request, res: Response) => {
+export const getAllUsers = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const users = await Users.find();
 
@@ -220,34 +220,28 @@ export const getAllUsers = async (req: Request, res: Response) => {
       data: users,
     });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const deleteUserById = async (req: Request, res: Response) => {
+export const deleteUserById = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await Users.findByIdAndDelete(req.params.id);
 
     if (!user) {
       return res.status(404).json({
-        status: 'error',
-        error: 'User not found',
+        status: 'fail',
+        message: 'User not found',
       });
     }
 
     res.status(204).send();
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const getMe = async (req: Request, res: Response) => {
+export const getMe = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await Users.findById(req.userId)
       .select('username email profilePic')
@@ -260,19 +254,20 @@ export const getMe = async (req: Request, res: Response) => {
         select: 'name',
       });
 
+    if (!user) {
+      return res.status(404).json({ status: 'fail', message: 'User not found' });
+    }
+
     res.status(200).json({
       status: 'success',
       data: { user },
     });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const addContact = async (req: Request, res: Response) => {
+export const addContact = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { contactId } = req.body;
 
@@ -282,52 +277,56 @@ export const addContact = async (req: Request, res: Response) => {
 
     res.status(204).send();
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const getContacts = async (req: Request, res: Response) => {
+export const getContacts = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const me = await Users.findById(req.userId).populate(
       'contacts',
       'username email',
     );
 
+    if (!me) {
+      return res.status(404).json({ status: 'fail', message: 'User not found' });
+    }
+
     res.status(200).json({
       status: 'success',
       data: {
-        contacts: me?.contacts,
+        contacts: me.contacts,
       },
     });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const deleteContact = async (req: Request, res: Response) => {
+export const deleteContact = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { contactId } = req.body;
 
-    if (!contactId)
+    if (typeof contactId !== 'string' || !contactId)
       return res
         .status(400)
-        .json({ status: 'fail', message: 'provide the contact id' });
+        .json({ status: 'fail', message: 'Provide a contact id' });
 
-    const isContact = await Users.find({
-      _id: req.userId,
-      contant: contactId,
-    });
+    const [user, contact] = await Promise.all([
+      Users.findById(req.userId).select('contacts'),
+      Users.findById(contactId).select('_id'),
+    ]);
 
-    if (!isContact)
+    if (!user)
+      return res.status(401).json({ status: 'fail', message: 'Not authenticated' });
+
+    if (!contact)
+      return res.status(404).json({ status: 'fail', message: 'Contact not found' });
+
+    if (!user.contacts.some((id) => id.equals(contactId)))
       return res
-        .status(401)
-        .json({ status: 'fail', message: 'not authorized' });
+        .status(404)
+        .json({ status: 'fail', message: 'Contact not found' });
 
     await Users.findByIdAndUpdate(req.userId, {
       $pull: { contacts: contactId },
@@ -339,14 +338,11 @@ export const deleteContact = async (req: Request, res: Response) => {
 
     res.status(204).send();
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const uploadProfilePic = async (req: Request, res: Response) => {
+export const uploadProfilePic = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!req.file)
       return res.status(400).json({
@@ -379,9 +375,6 @@ export const uploadProfilePic = async (req: Request, res: Response) => {
       data: { profilePic: user.profilePic },
     });
   } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };

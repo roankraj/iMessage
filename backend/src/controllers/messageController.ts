@@ -1,5 +1,5 @@
 import { Messages } from '../models/Messages.js';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Users } from '../models/Users.js';
 
@@ -7,14 +7,14 @@ function getRoomId(user1: string, user2: string): string {
   return [user1, user2].sort().join('_');
 }
 
-export const getMessages = async (req: Request, res: Response) => {
+export const getMessages = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await Users.findById(req.userId);
 
     if (!user)
       return res
         .status(401)
-        .json({ status: 'fail', message: 'not authorized' });
+        .json({ status: 'fail', message: 'Not authenticated' });
 
     const id = req.params.contactId;
     const type = req.query.type;
@@ -33,12 +33,12 @@ export const getMessages = async (req: Request, res: Response) => {
 
     const docId = new mongoose.Types.ObjectId(id);
     if (
-      (type === 'direct' && !user.contacts.includes(docId)) ||
-      (type === 'group' && !user.groups.includes(docId))
+      (type === 'direct' && !user.contacts.some((contactId) => contactId.equals(docId))) ||
+      (type === 'group' && !user.groups.some((groupId) => groupId.equals(docId)))
     ) {
       return res
-        .status(401)
-        .json({ status: 'fail', message: 'not authorized' });
+        .status(403)
+        .json({ status: 'fail', message: 'You do not have access to this conversation' });
     }
 
     const messages = await Messages.find({
@@ -49,6 +49,6 @@ export const getMessages = async (req: Request, res: Response) => {
 
     res.status(200).json({ status: 'success', data: { messages } });
   } catch (err) {
-    res.status(500).json({ status: 'error', error: err });
+    next(err);
   }
 };

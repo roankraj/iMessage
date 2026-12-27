@@ -1,9 +1,9 @@
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Groups } from '../models/Groups.js';
 import { Users } from '../models/Users.js';
 
-export const createGroup = async (req: Request, res: Response) => {
+export const createGroup = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!req.userId)
       return res
@@ -12,13 +12,17 @@ export const createGroup = async (req: Request, res: Response) => {
 
     const { name } = req.body;
 
-    if (!name || !name.trim())
+    if (typeof name !== 'string' || !name.trim())
       return res
         .status(400)
-        .json({ status: 'fail', message: 'please provide a group name' });
+        .json({ status: 'fail', message: 'Please provide a group name' });
+
+    const user = await Users.findById(req.userId).select('_id');
+    if (!user)
+      return res.status(401).json({ status: 'fail', message: 'Not authenticated' });
 
     const group = await Groups.create({
-      name,
+      name: name.trim(),
       participants: [req.userId],
     });
 
@@ -30,16 +34,16 @@ export const createGroup = async (req: Request, res: Response) => {
 
     res.status(201).json({ status: 'success', data: { group } });
   } catch (err) {
-    res.status(500).json({ status: 'error', error: err });
+    next(err);
   }
 };
 
-export const joinGroup = async (req: Request, res: Response) => {
+export const joinGroup = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!req.userId) {
       return res.status(401).json({
         status: 'fail',
-        message: 'not authorized',
+        message: 'Not authenticated',
       });
     }
 
@@ -56,6 +60,14 @@ export const joinGroup = async (req: Request, res: Response) => {
     }
 
     const groupId = new mongoose.Types.ObjectId(rawGroupId);
+
+    const user = await Users.findById(req.userId).select('_id');
+    if (!user) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Not authenticated',
+      });
+    }
 
     const groupExists = await Groups.exists({
       _id: groupId,
@@ -94,19 +106,16 @@ export const joinGroup = async (req: Request, res: Response) => {
 
     return res.status(204).end();
   } catch (err) {
-    return res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };
 
-export const leaveGroup = async (req: Request, res: Response) => {
+export const leaveGroup = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!req.userId) {
       return res.status(401).json({
         status: 'fail',
-        message: 'not authorized',
+        message: 'Not authenticated',
       });
     }
 
@@ -123,6 +132,14 @@ export const leaveGroup = async (req: Request, res: Response) => {
     }
 
     const groupId = new mongoose.Types.ObjectId(rawGroupId);
+
+    const user = await Users.findById(req.userId).select('_id');
+    if (!user) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Not authenticated',
+      });
+    }
 
     const groupExists = await Groups.exists({
       _id: groupId,
@@ -161,9 +178,6 @@ export const leaveGroup = async (req: Request, res: Response) => {
 
     return res.status(204).end();
   } catch (err) {
-    return res.status(500).json({
-      status: 'error',
-      error: err,
-    });
+    next(err);
   }
 };

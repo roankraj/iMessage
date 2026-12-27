@@ -50,14 +50,20 @@ export const protect = async (
     req.role = user.role;
     next();
   } catch (err) {
-    res.status(500).json({ status: 'error', err });
+    if (err instanceof jwt.JsonWebTokenError) {
+      return res
+        .status(401)
+        .json({ status: 'fail', message: 'Invalid or expired authentication token' });
+    }
+
+    next(err);
   }
 };
 
 export const restrictTo = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!roles.includes(req.role!))
-      return res.status(403).json({ status: 'fail', message: 'No premission' });
+      return res.status(403).json({ status: 'fail', message: 'Permission denied' });
 
     next();
   };
