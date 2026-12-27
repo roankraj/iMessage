@@ -152,6 +152,34 @@ Socket.IO runs on the same backend server and authenticates the handshake with t
 
 Direct conversations are restricted to contacts. Group conversations are restricted to group participants. Message history uses the same authorization rules before returning stored messages.
 
+## Error handling and notifications
+
+API failures return a JSON body with a `status` and a client-safe `message`:
+
+```json
+{
+  "status": "error",
+  "message": "internal server error"
+}
+```
+
+Invalid input, authentication, authorization, missing resources, conflicts, oversized payloads, and unsupported uploads return an appropriate 4xx status. Unexpected server failures are logged on the server and return the generic message above; implementation details are never returned to the client.
+
+Socket.IO `join-room` and `send-message` acknowledgements use the same `status` and `message` shape. Their handlers validate incoming payloads and catch rejected asynchronous work before returning an `internal server error` response to the callback.
+
+The frontend displays messages through the shared `useErrorSuccess` hook. Pass both the message and a Tailwind background-color class; current error call sites use `bg-red-700`, while success call sites can choose their own style.
+
+```tsx
+const showErrorSuccess = useErrorSuccess();
+
+showErrorSuccess('Cannot reach the server', 'bg-red-700');
+showErrorSuccess('Group created', 'bg-green-700');
+```
+
+## Input validation and query safety
+
+The API type-checks and whitelists client values before using them in Mongoose filters or updates. Do not pass raw `req.body` or `req.query` into `find()`, `findOne()`, or update operations. New endpoints should validate each input field first and build database filters from approved primitive values only.
+
 ## Scripts
 
 ### Backend

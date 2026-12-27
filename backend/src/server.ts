@@ -60,7 +60,8 @@ const isRoomEventData = (data: unknown): data is RoomEventData =>
   typeof (data as RoomEventData).group === 'boolean';
 
 const isMessageEventData = (data: unknown): data is MessageEventData =>
-  isRoomEventData(data) && typeof (data as MessageEventData).message === 'string';
+  isRoomEventData(data) &&
+  typeof (data as MessageEventData).message === 'string';
 
 const respond = (callback: unknown, response: SocketResponse) => {
   if (typeof callback === 'function') callback(response);
@@ -68,168 +69,112 @@ const respond = (callback: unknown, response: SocketResponse) => {
 
 io.use(socketAuth);
 
-io.on('connection', (socket) => {
+io.on('connection', async (socket) => {
   const userId = socket.data.userId;
 
-  socket.on(
-    'join-room',
-    async (data: unknown, callback: unknown) => {
-      try {
-        if (!isRoomEventData(data) || !mongoose.Types.ObjectId.isValid(data.id)) {
+  console.log(`${userId} connected`);
+
+  const user = await Users.findById(userId).select('contacts groups');
+  if (!user) return socket.disconnect();
+
+  socket.join(userId);
+
+  socket.join(user.contacts.map((c) => getRoomId(userId, c._id.toString())));
+  socket.join(user.groups.map((g) => g._id.toString()));
+
+  socket.on('send-message', async (data: unknown, callback: unknown) => {
+    try {
+      if (
+        !isMessageEventData(data) ||
+        !mongoose.Types.ObjectId.isValid(data.id) ||
+        !data.message.trim() ||
+        data.message.length > 2000
+      ) {
+        return respond(callback, {
+          status: 'fail',
+          message: 'Invalid message payload',
+        });
+      }
+
+      const { id, group, message } = data;
+      const user = await Users.findById(userId);
+      if (!user)
+        return respond(callback, {
+          status: 'fail',
+          message: 'Not authenticated',
+        });
+
+      const docId = new mongoose.Types.ObjectId(id);
+
+      if (!group) {
+        if (!user.contacts.some((contactId) => contactId.equals(docId)))
           return respond(callback, {
             status: 'fail',
-            message: 'Invalid conversation',
-          });
-        }
-
-        const { id, group } = data;
-
-        if (!group) {
-          const isContact = await Users.exists({
-            _id: id,
-            contacts: userId,
+            message: 'You do not have access to this conversation',
           });
 
-          if (!isContact)
-            return respond(callback, {
-              status: 'fail',
-              message: 'You do not have access to this conversation',
-            });
-
-          socket.join(getRoomId(userId, id));
-        } else {
-          const group = await Groups.findById(id);
-
-          if (!group)
-            return respond(callback, {
-              status: 'fail',
-              message: 'Group not found',
-            });
-
-          if (
-            !group.participants.some(
-              (participant) => participant.toString() === userId,
-            )
-          ) {
-            return respond(callback, {
-              status: 'fail',
-              message: 'You do not have access to this group',
-            });
-          }
-
-          socket.join(id);
-        }
-
-        respond(callback, {
-          status: 'success',
-          message: 'Joined room successfully',
+        const roomId = getRoomId(userId, id);
+        const messageDoc = await Messages.create({
+          roomId,
+          sender: userId,
+          text: message.trim(),
         });
-      } catch (err) {
-        console.error('Socket join-room error:', err);
-        respond(callback, { status: 'error', message: 'internal server error' });
-      }
-    },
-  );
 
-  socket.on('leave-room', (data: unknown) => {
-    if (!isRoomEventData(data) || !mongoose.Types.ObjectId.isValid(data.id)) return;
+        io.to(roomId).emit('receive-message', {
+          _id: messageDoc._id,
+          roomId,
+          sender: { _id: user._id, username: user.username },
+          text: messageDoc.text,
+        });
+      } else {
+        const group = await Groups.findById(id);
 
-    const { id, group } = data;
+        if (!group)
+          return respond(callback, {
+            status: 'fail',
+            message: 'Group not found',
+          });
 
-    if (!group) socket.leave(getRoomId(userId, id));
-    else socket.leave(id);
-  });
-
-  socket.on(
-    'send-message',
-    async (data: unknown, callback: unknown) => {
-      try {
         if (
-          !isMessageEventData(data) ||
-          !mongoose.Types.ObjectId.isValid(data.id) ||
-          !data.message.trim() ||
-          data.message.length > 2000
+          !group.participants.some(
+            (participant) => participant.toString() === userId,
+          )
         ) {
           return respond(callback, {
             status: 'fail',
-            message: 'Invalid message payload',
+            message: 'You do not have access to this group',
           });
         }
 
-        const { id, group, message } = data;
-        const user = await Users.findById(userId);
-        if (!user)
-          return respond(callback, {
-            status: 'fail',
-            message: 'Not authenticated',
-          });
-
-        const docId = new mongoose.Types.ObjectId(id);
-
-        if (!group) {
-          if (!user.contacts.some((contactId) => contactId.equals(docId)))
-            return respond(callback, {
-              status: 'fail',
-              message: 'You do not have access to this conversation',
-            });
-
-          const roomId = getRoomId(userId, id);
-          const messageDoc = await Messages.create({
-            roomId,
-            sender: userId,
-            text: message.trim(),
-          });
-
-          io.to(roomId).emit('receive-message', {
-            _id: messageDoc._id,
-            sender: { _id: user._id, username: user.username },
-            text: messageDoc.text,
-          });
-        } else {
-          const group = await Groups.findById(id);
-
-          if (!group)
-            return respond(callback, {
-              status: 'fail',
-              message: 'Group not found',
-            });
-
-          if (
-            !group.participants.some(
-              (participant) => participant.toString() === userId,
-            )
-          ) {
-            return respond(callback, {
-              status: 'fail',
-              message: 'You do not have access to this group',
-            });
-          }
-
-          const messageDoc = await Messages.create({
-            roomId: id,
-            sender: userId,
-            text: message.trim(),
-          });
-
-          io.to(id).emit('receive-message', {
-            _id: messageDoc._id,
-            sender: { _id: user._id, username: user.username },
-            text: messageDoc.text,
-          });
-        }
-
-        respond(callback, {
-          status: 'success',
-          message: 'Message sent successfully',
+        const messageDoc = await Messages.create({
+          roomId: id,
+          sender: userId,
+          text: message.trim(),
         });
-      } catch (err) {
-        console.error('Socket send-message error:', err);
-        respond(callback, { status: 'error', message: 'internal server error' });
-      }
-    },
-  );
 
-  socket.on('disconnect', () => {});
+        io.to(id).emit('receive-message', {
+          _id: messageDoc._id,
+          roomId: id,
+          sender: { _id: user._id, username: user.username },
+          text: messageDoc.text,
+        });
+      }
+
+      respond(callback, {
+        status: 'success',
+        message: 'Message sent successfully',
+      });
+    } catch (err) {
+      console.error('Socket send-message error:', err);
+      respond(callback, { status: 'error', message: 'internal server error' });
+    }
+  });
+
+  socket.emit('ready');
+
+  socket.on('disconnect', () => {
+    console.log(`${userId} disconnected`);
+  });
 });
 
 const port: number = Number(process.env.PORT) || 3000;

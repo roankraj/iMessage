@@ -7,9 +7,10 @@ import type { RequestItem } from '../components/Friend';
 import { useAuth } from '../context/AuthContext';
 
 interface props {
-  contacts: string[];
   currContact: number;
   currGroup: number;
+  unread: Map<string, number>;
+  setUnread: Dispatch<SetStateAction<Map<string, number>>>;
   setCurrGroup: Dispatch<SetStateAction<number>>;
   setCurrContact: Dispatch<SetStateAction<number>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
@@ -22,7 +23,6 @@ interface props {
 function Sidebar({
   currGroup,
   setCurrGroup,
-  contacts,
   setCurrContact,
   currContact,
   setIsModal,
@@ -30,6 +30,8 @@ function Sidebar({
   pendingRequets,
   group,
   setGroup,
+  unread,
+  setUnread,
 }: props) {
   const { user } = useAuth();
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
@@ -67,18 +69,26 @@ function Sidebar({
       {!group && (
         <ul className="flex-1 flex flex-col gap-4">
           <AnimatePresence mode="popLayout">
-            {contacts.map(
+            {user.contacts.map(
               (contact, index) =>
-                contact.toLowerCase().startsWith(search.toLowerCase()) && (
+                contact.username
+                  .toLowerCase()
+                  .startsWith(search.toLowerCase()) && (
                   <motion.li
                     initial={{ opacity: 1, y: 0 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 5 }}
                     key={index}
-                    onClick={() =>
-                      setCurrContact(currContact === index ? -1 : index)
-                    }
-                    className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer ${index === currContact ? 'bg-[rgba(97,40,196,0.8)]' : 'hover:bg-(--gray-1)'}`}
+                    onClick={() => {
+                      setCurrContact(currContact === index ? -1 : index);
+                      setUnread((prev) =>
+                        new Map(prev).set(
+                          [user._id, contact._id].sort().join('_'),
+                          0,
+                        ),
+                      );
+                    }}
+                    className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer relative ${index === currContact ? 'bg-[rgba(97,40,196,0.8)]' : 'hover:bg-(--gray-1)'}`}
                   >
                     <img
                       alt="Avatar"
@@ -91,13 +101,27 @@ function Sidebar({
                       }`}
                     />
 
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-3xl">{contact}</span>
+                    <div className="flex flex-1 flex-col min-w-0">
+                      <span className="text-3xl">{contact.username}</span>
                       {/* <span className="text-lg font-extralight truncate">
                         {contact.messages.findLast((m) => !m.self)?.message ??
                           ''}
                       </span> */}
                     </div>
+                    <AnimatePresence>
+                      {(unread.get([user._id, contact._id].sort().join('_')) ||
+                        0) > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.9 }}
+                          transition={{ duration: 0.2 }}
+                          className="absolute bg-[#0000ff] right-6 top-0 translate-y-3/4 text-xl size-8 rounded-full flex items-center justify-center"
+                        >
+                          {unread.get([user._id, contact._id].sort().join('_'))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.li>
                 ),
             )}
@@ -116,10 +140,11 @@ function Sidebar({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 5 }}
                     key={index}
-                    onClick={() =>
-                      setCurrGroup(currGroup === index ? -1 : index)
-                    }
-                    className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer ${index === currGroup ? 'bg-[rgba(97,40,196,0.8)]' : 'hover:bg-(--gray-1)'}`}
+                    onClick={() => {
+                      setCurrGroup(currGroup === index ? -1 : index);
+                      setUnread((prev) => new Map(prev).set(group._id, 0));
+                    }}
+                    className={`flex items-center gap-4 p-2 ml-7 mr-5 rounded-2xl hover:cursor-pointer relative ${index === currGroup ? 'bg-[rgba(97,40,196,0.8)]' : 'hover:bg-(--gray-1)'}`}
                   >
                     <ion-icon
                       name="person-circle"
@@ -133,6 +158,19 @@ function Sidebar({
                           ''}
                       </span> */}
                     </div>
+                    <AnimatePresence>
+                      {(unread.get(group._id) || 0) > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.9 }}
+                          transition={{ duration: 0.2 }}
+                          className="absolute bg-[#0000ff] right-6 top-0 translate-y-3/4 text-xl size-8 rounded-full flex items-center justify-center"
+                        >
+                          {unread.get(group._id)}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.li>
                 ),
             )}

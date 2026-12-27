@@ -1,20 +1,15 @@
 import ContactBar from './ContactBar';
 
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useLayoutEffect, useRef } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { socket } from '../socket';
 
-interface props {
-  currContact: number;
-  currGroup: number;
-  group: boolean;
-}
-
-interface message {
+export interface message {
   _id: string;
+  roomId: string;
   sender: {
     _id: string;
     username: string;
@@ -23,87 +18,24 @@ interface message {
   text: string;
 }
 
-function Chat({ currContact, currGroup, group }: props) {
+interface props {
+  currContact: number;
+  currGroup: number;
+  group: boolean;
+  ready: boolean;
+  messages: message[];
+}
+
+function Chat({ currContact, currGroup, group, ready, messages }: props) {
   const { user } = useAuth();
   const showErrorSuccess = useErrorSuccess();
 
   const [typing, setTyping] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
 
-  const [messages, setMessages] = useState<message[]>([]);
   const chatsContainerRef = useRef<HTMLUListElement>(null);
 
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
-
-  useEffect(() => {
-    socket.connect();
-
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if ((!group && currContact === -1) || (group && currGroup === -1)) return;
-
-    const id = group
-      ? user.groups[currGroup]._id
-      : user.contacts[currContact]._id;
-
-    const joinRoom = () => {
-      socket.emit(
-        'join-room',
-        { id, group },
-        (res: { status: string; message: string }) => {},
-      );
-    };
-
-    if (socket.connected) joinRoom();
-
-    socket.on('connect', joinRoom);
-
-    return () => {
-      socket.off('connect', joinRoom);
-
-      socket.emit('leave-room', { id, group });
-    };
-  }, [currContact, currGroup, group, user]);
-
-  useEffect(() => {
-    socket.on('receive-message', (data) =>
-      setMessages((prev) => [...prev, data]),
-    );
-
-    return () => {
-      socket.off('receive-message');
-    };
-  }, []);
-
-  useEffect(() => {
-    if ((!group && currContact === -1) || (group && currGroup === -1)) return;
-    setMessages([]);
-
-    fetch(
-      `http://localhost:3000/api/messages/${group ? user.groups[currGroup]._id : user.contacts[currContact]._id}?type=${group ? 'group' : 'direct'}`,
-      {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      },
-    )
-      .then(async (res) => {
-        const data = await res.json();
-
-        if (!res.ok) {
-          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
-          return;
-        }
-
-        setMessages(data.data.messages);
-      })
-      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'));
-  }, [currContact, currGroup, group]);
 
   const justOpened = useRef(true);
 
@@ -132,10 +64,7 @@ function Chat({ currContact, currGroup, group }: props) {
       (res: { status: string; message: string }) => {
         if (res.status === 'success') setText('');
         else
-          showErrorSuccess(
-            res.message ?? 'Something went wrong',
-            'bg-red-700',
-          );
+          showErrorSuccess(res.message ?? 'Something went wrong', 'bg-red-700');
       },
     );
   };
@@ -220,13 +149,15 @@ function Chat({ currContact, currGroup, group }: props) {
               }}
               className="flex-1 ml-4"
             >
-              <input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                type="text"
-                placeholder="Type a message"
-                className="border-none outline-none w-full"
-              ></input>
+              <fieldset disabled={!ready}>
+                <input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  type="text"
+                  placeholder="Type a message"
+                  className="border-none outline-none w-full"
+                ></input>
+              </fieldset>
             </form>
             <button className="flex items-center justify-center hover:cursor-pointer text-3xl relative">
               <ion-icon name="mic-outline"></ion-icon>

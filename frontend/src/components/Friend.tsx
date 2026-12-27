@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useSound } from 'react-sounds';
 
 import type { modal } from '../types';
+
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 
@@ -25,7 +26,6 @@ interface FriendProps {
   currModal: modal;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
-  setContacts: Dispatch<SetStateAction<string[]>>;
   setPendingRequests: Dispatch<SetStateAction<RequestItem[]>>;
   pendingRequets: RequestItem[];
 }
@@ -34,7 +34,6 @@ function Friend({
   currModal,
   setCurrModal,
   setIsModal,
-  setContacts,
   setPendingRequests,
   pendingRequets,
 }: FriendProps) {
@@ -97,7 +96,10 @@ function Friend({
         const data = await res.json();
 
         if (!res.ok) {
-          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          showErrorSuccess(
+            data.message || 'Something went wrong',
+            'bg-red-700',
+          );
           return;
         }
 
@@ -126,7 +128,10 @@ function Friend({
         const data = await res.json();
 
         if (!res.ok) {
-          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          showErrorSuccess(
+            data.message || 'Something went wrong',
+            'bg-red-700',
+          );
           return;
         }
 
@@ -136,7 +141,7 @@ function Friend({
 
         if (status === 'accepted') {
           playAccept();
-          setContacts((prev) => [...prev, contactUsername]);
+          // setContacts((prev) => [...prev, contactUsername]);
         }
       })
       .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
