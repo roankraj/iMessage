@@ -44,7 +44,9 @@ export function ErrorSuccessProvider({ children }: { children: ReactNode }) {
             transition={{ duration: 0.2 }}
             className={`${errorSuccessMessage.color} text-2xl top-15 left-1/2 absolute -translate-x-1/2 p-5 py-2 rounded-sm`}
           >
-            {errorSuccessMessage.message}
+            {/\bred\b/i.test(errorSuccessMessage.color)
+              ? `Error: ${errorSuccessMessage.message}`
+              : 'success'}
           </motion.div>
         )}
       </AnimatePresence>
@@ -55,8 +57,6 @@ export function ErrorSuccessProvider({ children }: { children: ReactNode }) {
 export function useErrorSuccess() {
   const context = useContext(ErrorSuccessContext);
   if (!context)
-    throw new Error(
-      'useErrorSuccess must be used within ErrorSuccessProvider',
-    );
+    throw new Error('useErrorSuccess must be used within ErrorSuccessProvider');
   return context;
 }

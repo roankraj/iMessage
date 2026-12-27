@@ -1,6 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import hpp from 'hpp';
+import compression from 'compression';
+import { xss } from 'express-xss-sanitizer';
+import helmet from 'helmet';
 
 import userRouter from './routes/userRoutes.js';
 import requestRouter from './routes/requestRoutes.js';
@@ -19,6 +23,18 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+
+app.use(helmet());
+
+app.use(xss());
+
+app.use(
+  hpp({
+    whitelist: ['type'],
+  }),
+);
+
+app.use(compression());
 
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
