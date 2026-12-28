@@ -11,6 +11,7 @@ import requestRouter from './routes/requestRoutes.js';
 import messageRouter from './routes/messageRoutes.js';
 import groupRouter from './routes/groupRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { tokenRateLimiter } from './middleware/rate-limiter.js';
 
 const app = express();
 
@@ -20,6 +21,8 @@ app.use(
     credentials: true,
   }),
 );
+
+app.use(tokenRateLimiter);
 
 app.use(express.json());
 app.use(cookieParser());

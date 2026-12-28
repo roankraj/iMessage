@@ -13,7 +13,11 @@ import type { IUser } from '../models/Users.js';
 import uploadToCloudinary from '../util/uploadToCloudinary.js';
 import cloudinary from '../config/cloudinary.js';
 
-export const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
+export const verifyEmail = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const hashed = crypto
       .createHash('sha256')
@@ -48,7 +52,7 @@ export const verifyEmail = async (req: Request, res: Response, next: NextFunctio
       .replaceAll('{{username}}', user.username);
 
     await sendEmail({
-      from: 'Ronak Raj <hello@ronak.io>',
+      from: 'no-reply@ronakraj.site',
       to: user.email,
       subject: 'Welcome to iMessage',
       text: `Hi ${user.username}, welcome to iMessage. Login now at http://localhost:5173/welcome`,
@@ -77,7 +81,7 @@ const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
   html = html.replaceAll('{{link}}', link);
 
   await sendEmail({
-    from: 'Ronak Raj <hello@ronak.io>',
+    from: 'no-reply@ronakraj.site',
     to: user.email,
     subject: 'Veriy your email',
     text: `Hi ${user.username}, verify your email: ${link}`,
@@ -85,7 +89,11 @@ const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
   });
 };
 
-export const signup = async (req: Request, res: Response, next: NextFunction) => {
+export const signup = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { username, email, password } = req.body;
 
@@ -97,9 +105,10 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
       !email.trim() ||
       !password
     ) {
-      return res
-        .status(400)
-        .json({ status: 'fail', message: 'Username, email, and password are required' });
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Username, email, and password are required',
+      });
     }
 
     if (!validator.isEmail(email))
@@ -114,7 +123,8 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
     try {
       await sendVerificationEmail(user);
     } catch (err) {
-      console.error('Email verification error:', err);
+      next(err);
+      return;
     }
 
     res.status(201).json({
@@ -126,18 +136,29 @@ export const signup = async (req: Request, res: Response, next: NextFunction) =>
   }
 };
 
-export const login = async (req: Request, res: Response, next: NextFunction) => {
+export const login = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { email, password } = req.body;
 
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !email ||
+      !password
+    ) {
       return res.status(400).json({
         status: 'fail',
         message: 'Please provide both email and password',
       });
     }
 
-    const user = await Users.findOne({ email: email.trim().toLowerCase() }).select('+password');
+    const user = await Users.findOne({
+      email: email.trim().toLowerCase(),
+    }).select('+password');
 
     if (!user) {
       return res.status(401).json({
@@ -179,7 +200,11 @@ export const logout = (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
-export const createUser = async (req: Request, res: Response, next: NextFunction) => {
+export const createUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { username, email, password } = req.body;
     const user = await Users.create({ username, email, password });
@@ -193,7 +218,11 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-export const getOneUser = async (req: Request, res: Response, next: NextFunction) => {
+export const getOneUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const user = await Users.findById(req.params.id);
 
@@ -210,7 +239,11 @@ export const getOneUser = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-export const getAllUsers = async (req: Request, res: Response, next: NextFunction) => {
+export const getAllUsers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const users = await Users.find();
 
@@ -224,7 +257,11 @@ export const getAllUsers = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
-export const deleteUserById = async (req: Request, res: Response, next: NextFunction) => {
+export const deleteUserById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const user = await Users.findByIdAndDelete(req.params.id);
 
@@ -241,7 +278,11 @@ export const deleteUserById = async (req: Request, res: Response, next: NextFunc
   }
 };
 
-export const getMe = async (req: Request, res: Response, next: NextFunction) => {
+export const getMe = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const user = await Users.findById(req.userId)
       .select('username email profilePic')
@@ -255,7 +296,9 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
       });
 
     if (!user) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'User not found' });
     }
 
     res.status(200).json({
@@ -267,7 +310,11 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
   }
 };
 
-export const addContact = async (req: Request, res: Response, next: NextFunction) => {
+export const addContact = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { contactId } = req.body;
 
@@ -281,7 +328,11 @@ export const addContact = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-export const getContacts = async (req: Request, res: Response, next: NextFunction) => {
+export const getContacts = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const me = await Users.findById(req.userId).populate(
       'contacts',
@@ -289,7 +340,9 @@ export const getContacts = async (req: Request, res: Response, next: NextFunctio
     );
 
     if (!me) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'User not found' });
     }
 
     res.status(200).json({
@@ -303,7 +356,11 @@ export const getContacts = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
-export const deleteContact = async (req: Request, res: Response, next: NextFunction) => {
+export const deleteContact = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { contactId } = req.body;
 
@@ -318,10 +375,14 @@ export const deleteContact = async (req: Request, res: Response, next: NextFunct
     ]);
 
     if (!user)
-      return res.status(401).json({ status: 'fail', message: 'Not authenticated' });
+      return res
+        .status(401)
+        .json({ status: 'fail', message: 'Not authenticated' });
 
     if (!contact)
-      return res.status(404).json({ status: 'fail', message: 'Contact not found' });
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'Contact not found' });
 
     if (!user.contacts.some((id) => id.equals(contactId)))
       return res
@@ -342,7 +403,11 @@ export const deleteContact = async (req: Request, res: Response, next: NextFunct
   }
 };
 
-export const uploadProfilePic = async (req: Request, res: Response, next: NextFunction) => {
+export const uploadProfilePic = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     if (!req.file)
       return res.status(400).json({

@@ -192,7 +192,9 @@ function Sidebar({
         </button>
         <div className="flex-1 flex flex-col">
           <span className="text-2xl">{user?.username}</span>
-          <span className="text-md font-light">Online</span>
+          {/* <span className="text-md font-light">
+            {navigator.onLine ? 'Online' : 'Offline'}
+          </span> */}
         </div>
         <button
           className="flex items-center justify-center relative"

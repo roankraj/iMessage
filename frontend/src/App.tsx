@@ -27,7 +27,7 @@ function App() {
         setUser(null);
         setLoggedin(false);
 
-        showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+        // showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
 
         return;
       }

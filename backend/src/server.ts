@@ -72,8 +72,6 @@ io.use(socketAuth);
 io.on('connection', async (socket) => {
   const userId = socket.data.userId;
 
-  console.log(`${userId} connected`);
-
   const user = await Users.findById(userId).select('contacts groups');
   if (!user) return socket.disconnect();
 
@@ -172,19 +170,19 @@ io.on('connection', async (socket) => {
 
   socket.emit('ready');
 
-  socket.on('disconnect', () => {
-    console.log(`${userId} disconnected`);
-  });
+  socket.on('disconnect', () => {});
 });
 
 const port: number = Number(process.env.PORT) || 3000;
 
-const db: string =
-  process.env.MODE === 'DEV'
-    ? 'mongodb://127.0.0.1:27017/iMessage'
-    : process.env
-        .MONGODB_URI!.replace('<db_password>', process.env.MONGODB_PASSWORD!)
-        .replace('<db_username>', process.env.MONGODB_USERNAME!);
+// const db: string =
+//   process.env.MODE === 'DEV'
+//     ? 'mongodb://127.0.0.1:27017/iMessage'
+//     : process.env
+//         .MONGODB_URI!.replace('<db_password>', process.env.MONGODB_PASSWORD!)
+//         .replace('<db_username>', process.env.MONGODB_USERNAME!);
+
+const db: string = 'mongodb://127.0.0.1:27017/iMessage';
 
 if (!db) console.log('DB URI missing');
 
