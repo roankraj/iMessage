@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 
 export interface contact {
   _id: string;
@@ -28,7 +29,7 @@ export interface User {
 
 interface AuthContextType {
   user: User | null;
-  setUser: (user: User | null) => void;
+  setUser: Dispatch<SetStateAction<User | null>>;
   loggedin: boolean;
 }
 

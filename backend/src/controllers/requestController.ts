@@ -3,7 +3,11 @@ import type { NextFunction, Request, Response } from 'express';
 import { Users } from '../models/Users.js';
 import { Requests } from '../models/Requests.js';
 
-export const getPendingRequests = async (req: Request, res: Response, next: NextFunction) => {
+export const getPendingRequests = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     if (!req.userId) {
       res.status(401).json({ status: 'fail', message: 'Not authenticated' });
@@ -15,8 +19,8 @@ export const getPendingRequests = async (req: Request, res: Response, next: Next
       status: 'pending',
     })
       .select('receiver sender')
-      .populate('receiver', 'username')
-      .populate('sender', 'username');
+      .populate('receiver', 'username profilePic')
+      .populate('sender', 'username profilePic');
 
     res.status(200).json({ status: 'success', data: requests });
   } catch (err) {
@@ -24,7 +28,11 @@ export const getPendingRequests = async (req: Request, res: Response, next: Next
   }
 };
 
-export const sendRequest = async (req: Request, res: Response, next: NextFunction) => {
+export const sendRequest = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { contactUsername } = req.body;
 
@@ -54,9 +62,10 @@ export const sendRequest = async (req: Request, res: Response, next: NextFunctio
       contact.username === user.username ||
       user.contacts.some((id) => id.equals(contact._id))
     )
-      return res
-        .status(400)
-        .json({ status: 'fail', message: 'Cannot send a request to this user' });
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Cannot send a request to this user',
+      });
 
     const isDuplicate = await Requests.exists({
       $or: [
@@ -85,7 +94,11 @@ export const sendRequest = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
-export const cancelRequest = async (req: Request, res: Response, next: NextFunction) => {
+export const cancelRequest = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { contactUsername } = req.body;
 
@@ -98,7 +111,9 @@ export const cancelRequest = async (req: Request, res: Response, next: NextFunct
 
     const user = await Users.findById(req.userId).select('username');
     if (!user)
-      return res.status(401).json({ status: 'fail', message: 'Not authenticated' });
+      return res
+        .status(401)
+        .json({ status: 'fail', message: 'Not authenticated' });
 
     const contact = await Users.findOne({
       username: contactUsername.trim(),
@@ -133,7 +148,11 @@ export const cancelRequest = async (req: Request, res: Response, next: NextFunct
   }
 };
 
-export const rejectAcceptRequest = async (req: Request, res: Response, next: NextFunction) => {
+export const rejectAcceptRequest = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { contactUsername, status } = req.body;
 
@@ -175,7 +194,10 @@ export const rejectAcceptRequest = async (req: Request, res: Response, next: Nex
         .json({ status: 'fail', message: 'No pending requests' });
     }
 
-    if (status === 'accepted' && user.contacts.some((id) => id.equals(contact._id)))
+    if (
+      status === 'accepted' &&
+      user.contacts.some((id) => id.equals(contact._id))
+    )
       return res
         .status(400)
         .json({ status: 'fail', message: 'contact already exists' });

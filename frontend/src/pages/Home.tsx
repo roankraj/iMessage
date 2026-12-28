@@ -148,6 +148,8 @@ function Home() {
 
       <Chat
         currContact={currContact}
+        setCurrGroup={setCurrGroup}
+        setCurrContact={setCurrContact}
         currGroup={currGroup}
         group={group}
         ready={ready}
@@ -182,6 +184,7 @@ function Home() {
             className="w-full h-full bg-black/75 backdrop-blur-sm absolute flex items-center justify-center"
           >
             <Group
+              setGroup={setGroup}
               currModal={currModal}
               setCurrModal={setCurrModal}
               setIsModal={setIsModal}

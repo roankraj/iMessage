@@ -4,19 +4,23 @@ import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { modal } from '../types';
 
+import { socket } from '../socket';
+import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 
 interface GroupProps {
+  setGroup: Dispatch<SetStateAction<boolean>>;
   currModal: modal;
   setCurrModal: Dispatch<SetStateAction<modal>>;
   setIsModal: Dispatch<SetStateAction<boolean>>;
 }
 
-function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
+function Group({ setGroup, currModal, setCurrModal, setIsModal }: GroupProps) {
   const [groupName, setGroupName] = useState<string>('');
   const [groupId, setGroupId] = useState<string>('');
   const [processing, setProcessing] = useState<boolean>(false);
 
+  const { setUser } = useAuth();
   const showErrorSuccess = useErrorSuccess();
 
   const handleCreatePermaGroup = (name: string) => {
@@ -32,6 +36,7 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
       .then(async (res) => {
         if (!res.ok) {
           const data = await res.json().catch(() => null);
+
           showErrorSuccess(
             data?.message || 'Something went wrong',
             'bg-red-700',
@@ -39,31 +44,71 @@ function Group({ currModal, setCurrModal, setIsModal }: GroupProps) {
           return;
         }
 
+        const data = await res.json();
+
+        socket.emit(
+          'join-room',
+          { id: data.data.group._id, group: true },
+          (res: { status: string; message: string }) => {},
+        );
+
+        setUser((prev) => {
+          if (!prev) return prev;
+
+          return {
+            ...prev,
+            groups: [
+              ...prev.groups,
+              { _id: data.data.group._id, name: data.data.group.name },
+            ],
+          };
+        });
+
         setGroupName('');
+
+        setIsModal(false);
+        setCurrModal(null);
+        setGroup(true);
       })
       .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
       .finally(() => setProcessing(false));
   };
 
-  const handleJoinGroup = (Id: string) => {
+  const handleJoinGroup = (id: string) => {
     setProcessing(true);
 
-    fetch(`http://localhost:3000/api/groups/join/${Id}`, {
+    fetch(`http://localhost:3000/api/groups/join/${id}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
     })
       .then(async (res) => {
-        const data = await res.json();
-
         if (!res.ok) {
-          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          const data = await res.json().catch(() => null);
+
+          showErrorSuccess(
+            data?.message || 'Something went wrong',
+            'bg-red-700',
+          );
           return;
         }
 
+        socket.emit(
+          'join-room',
+          { id, group: true },
+          (res: { status: string; message: string }) => {},
+        );
+
         setGroupId('');
+
+        setCurrModal(null);
+        setIsModal(false);
+        setGroup(true);
       })
-      .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
+      .catch((err) => {
+        showErrorSuccess('Cannot reach the server', 'bg-red-700');
+        console.log(err);
+      })
       .finally(() => setProcessing(false));
   };
 

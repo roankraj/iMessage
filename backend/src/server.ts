@@ -170,6 +170,73 @@ io.on('connection', async (socket) => {
 
   socket.emit('ready');
 
+  socket.on('join-room', async (data: unknown, callback: unknown) => {
+    try {
+      if (!isRoomEventData(data) || !mongoose.Types.ObjectId.isValid(data.id)) {
+        return respond(callback, {
+          status: 'fail',
+          message: 'Invalid conversation',
+        });
+      }
+
+      const { id, group } = data;
+
+      if (!group) {
+        const isContact = await Users.exists({
+          _id: id,
+          contacts: userId,
+        });
+
+        if (!isContact)
+          return respond(callback, {
+            status: 'fail',
+            message: 'You do not have access to this conversation',
+          });
+
+        socket.join(getRoomId(userId, id));
+      } else {
+        const group = await Groups.findById(id);
+
+        if (!group)
+          return respond(callback, {
+            status: 'fail',
+            message: 'Group not found',
+          });
+
+        if (
+          !group.participants.some(
+            (participant) => participant.toString() === userId,
+          )
+        ) {
+          return respond(callback, {
+            status: 'fail',
+            message: 'You do not have access to this group',
+          });
+        }
+
+        socket.join(id);
+      }
+
+      respond(callback, {
+        status: 'success',
+        message: 'Joined room successfully',
+      });
+    } catch (err) {
+      console.error('Socket join-room error:', err);
+      respond(callback, { status: 'error', message: 'internal server error' });
+    }
+  });
+
+  socket.on('leave-room', (data: unknown) => {
+    if (!isRoomEventData(data) || !mongoose.Types.ObjectId.isValid(data.id))
+      return;
+
+    const { id, group } = data;
+
+    if (!group) socket.leave(getRoomId(userId, id));
+    else socket.leave(id);
+  });
+
   socket.on('disconnect', () => {});
 });
 

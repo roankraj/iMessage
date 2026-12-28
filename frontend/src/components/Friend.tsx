@@ -7,10 +7,15 @@ import type { modal } from '../types';
 
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
+import { socket } from '../socket';
 
 export interface pendingReq {
   _id: string;
   username: string;
+  profilePic?: {
+    url: string | null;
+    public_id: string | null;
+  };
 }
 
 export interface RequestItem {
@@ -37,13 +42,13 @@ function Friend({
   setPendingRequests,
   pendingRequets,
 }: FriendProps) {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
 
   const [selected, setSelected] = useState<number>(0);
   const [contact, setContact] = useState<string>('');
   const [processing, setProcessing] = useState<boolean>(false);
 
-  const { play: playAccept } = useSound('notification/completed');
+  // const { play: playAccept } = useSound('notification/completed'); causes lag
 
   const showErrorSuccess = useErrorSuccess();
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
@@ -112,11 +117,11 @@ function Friend({
   };
 
   const handleAcceptRejectRequest = (
-    contactUsername: string,
+    pendingReq: pendingReq,
     status: 'accepted' | 'rejected',
   ) => {
     setProcessing(true);
-    const payload = { contactUsername, status };
+    const payload = { contactUsername: pendingReq.username, status };
 
     fetch('http://localhost:3000/api/requests/', {
       method: 'PATCH',
@@ -136,12 +141,21 @@ function Friend({
         }
 
         setPendingRequests((prev) =>
-          prev.filter((e) => e.sender.username !== contactUsername),
+          prev.filter((e) => e.sender.username !== pendingReq.username),
         );
 
         if (status === 'accepted') {
-          playAccept();
-          // setContacts((prev) => [...prev, contactUsername]);
+          setUser((prev) => {
+            if (!prev) return prev;
+
+            return { ...prev, contacts: [...prev.contacts, pendingReq] };
+          });
+
+          socket.emit(
+            'join-room',
+            { id: pendingReq._id, group: false },
+            (res: { status: string; message: string }) => {},
+          );
         }
       })
       .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'))
@@ -272,7 +286,18 @@ function Friend({
                         key={index}
                         className="flex text-6xl items-center gap-7"
                       >
-                        <ion-icon name="person-circle"></ion-icon>
+                        {pendingRequest.sender.profilePic &&
+                        pendingRequest.sender.profilePic.url ? (
+                          <img
+                            className="size-13 rounded-full"
+                            src={`${pendingRequest.sender.profilePic.url}`}
+                          />
+                        ) : (
+                          <ion-icon
+                            name="person-circle"
+                            className="size-13"
+                          ></ion-icon>
+                        )}
                         <span className="flex-1 text-4xl">
                           {pendingRequest.sender.username}
                         </span>
@@ -281,7 +306,7 @@ function Friend({
                             disabled={processing}
                             onClick={() =>
                               handleAcceptRejectRequest(
-                                pendingRequest.sender.username,
+                                pendingRequest.sender,
                                 'accepted',
                               )
                             }
@@ -293,7 +318,7 @@ function Friend({
                             disabled={processing}
                             onClick={() =>
                               handleAcceptRejectRequest(
-                                pendingRequest.sender.username,
+                                pendingRequest.sender,
                                 'rejected',
                               )
                             }

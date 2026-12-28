@@ -173,8 +173,6 @@ showErrorSuccess('Cannot reach the server', 'bg-red-700');
 
 ## Known limitations
 
-- A newly added contact or group gets live messages only after reconnecting (for example, a page reload)
-- After leaving a group, an open connection keeps receiving its messages until it disconnects
 - Server and client URLs are hard-coded to `localhost`
 
 ## Roadmap

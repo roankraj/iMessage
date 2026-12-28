@@ -1,5 +1,6 @@
 import ContactBar from './ContactBar';
 
+import type { Dispatch, SetStateAction } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useLayoutEffect, useRef } from 'react';
 
@@ -24,9 +25,19 @@ interface props {
   group: boolean;
   ready: boolean;
   messages: message[];
+  setCurrContact: Dispatch<SetStateAction<number>>;
+  setCurrGroup: Dispatch<SetStateAction<number>>;
 }
 
-function Chat({ currContact, currGroup, group, ready, messages }: props) {
+function Chat({
+  currContact,
+  currGroup,
+  group,
+  ready,
+  messages,
+  setCurrContact,
+  setCurrGroup,
+}: props) {
   const { user } = useAuth();
   const showErrorSuccess = useErrorSuccess();
 
@@ -88,8 +99,10 @@ function Chat({ currContact, currGroup, group, ready, messages }: props) {
         >
           <ContactBar
             currContact={currContact}
+            setCurrGroup={setCurrGroup}
             currGroup={currGroup}
             group={group}
+            setCurrContact={setCurrContact}
           />
           <ul
             ref={chatsContainerRef}
