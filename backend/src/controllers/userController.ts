@@ -7,11 +7,13 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Users } from '../models/Users.js';
+import type { Server } from 'socket.io';
 import { sendToken } from './authController.js';
 import { sendEmail } from '../util/email.js';
 import type { IUser } from '../models/Users.js';
 import uploadToCloudinary from '../util/uploadToCloudinary.js';
 import cloudinary from '../config/cloudinary.js';
+import mongoose from 'mongoose';
 
 export const verifyEmail = async (
   req: Request,
@@ -363,39 +365,61 @@ export const deleteContact = async (
 ) => {
   try {
     const { contactId } = req.body;
+    const userId = req.userId as string;
 
-    if (typeof contactId !== 'string' || !contactId)
-      return res
-        .status(400)
-        .json({ status: 'fail', message: 'Provide a contact id' });
+    if (
+      typeof contactId !== 'string' ||
+      !mongoose.Types.ObjectId.isValid(contactId)
+    )
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Provide a valid contact id',
+      });
 
     const [user, contact] = await Promise.all([
-      Users.findById(req.userId).select('contacts'),
+      Users.findById(userId).select('contacts'),
       Users.findById(contactId).select('_id'),
     ]);
 
     if (!user)
-      return res
-        .status(401)
-        .json({ status: 'fail', message: 'Not authenticated' });
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Not authenticated',
+      });
 
     if (!contact)
-      return res
-        .status(404)
-        .json({ status: 'fail', message: 'Contact not found' });
+      return res.status(404).json({
+        status: 'fail',
+        message: 'Contact not found',
+      });
 
     if (!user.contacts.some((id) => id.equals(contactId)))
-      return res
-        .status(404)
-        .json({ status: 'fail', message: 'Contact not found' });
+      return res.status(404).json({
+        status: 'fail',
+        message: 'Contact not found',
+      });
 
-    await Users.findByIdAndUpdate(req.userId, {
-      $pull: { contacts: contactId },
-    });
+    await Promise.all([
+      Users.findByIdAndUpdate(userId, {
+        $pull: { contacts: contactId },
+      }),
+      Users.findByIdAndUpdate(contactId, {
+        $pull: { contacts: userId },
+      }),
+    ]);
 
-    await Users.findByIdAndUpdate(contactId, {
-      $pull: { contacts: req.userId },
-    });
+    const io = req.app.get('io') as Server;
+    const roomId = [userId, contactId].sort().join('_');
+
+    try {
+      const sockets = await io.in([userId, contactId]).fetchSockets();
+
+      for (const socket of sockets) {
+        socket.leave(roomId);
+      }
+    } catch (err) {
+      console.error('Socket room cleanup failed:', err);
+    }
 
     res.status(204).send();
   } catch (err) {

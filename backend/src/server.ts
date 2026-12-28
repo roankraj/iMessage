@@ -17,6 +17,8 @@ const io = new Server(server, {
   },
 });
 
+app.set('io', io);
+
 const shutdown = (exitCode: number) => {
   server.close((err) => {
     const closeError = err as NodeJS.ErrnoException | undefined;
