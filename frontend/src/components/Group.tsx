@@ -1,27 +1,23 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useState } from 'react';
-
-import type { Dispatch, SetStateAction } from 'react';
-import type { modal } from '../types';
+import { useState, useContext } from 'react';
 
 import { socket } from '../socket';
 import { useAuth } from '../context/AuthContext';
+import { CurrStateContext } from '../pages/Home';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 
-interface GroupProps {
-  setGroup: Dispatch<SetStateAction<boolean>>;
-  currModal: modal;
-  setCurrModal: Dispatch<SetStateAction<modal>>;
-  setIsModal: Dispatch<SetStateAction<boolean>>;
-}
-
-function Group({ setGroup, currModal, setCurrModal, setIsModal }: GroupProps) {
+function Group() {
   const [groupName, setGroupName] = useState<string>('');
   const [groupId, setGroupId] = useState<string>('');
   const [processing, setProcessing] = useState<boolean>(false);
 
   const { setUser } = useAuth();
+  const currStateContext = useContext(CurrStateContext);
   const showErrorSuccess = useErrorSuccess();
+
+  if (!currStateContext) return null;
+
+  const { setGroup, currModal, setCurrModal, setIsModal } = currStateContext;
 
   const handleCreatePermaGroup = (name: string) => {
     setProcessing(true);
@@ -49,7 +45,7 @@ function Group({ setGroup, currModal, setCurrModal, setIsModal }: GroupProps) {
         socket.emit(
           'join-room',
           { id: data.data.group._id, group: true },
-          (res: { status: string; message: string }) => {},
+          (_res: { status: string; message: string }) => {},
         );
 
         setUser((prev) => {
@@ -96,7 +92,7 @@ function Group({ setGroup, currModal, setCurrModal, setIsModal }: GroupProps) {
         socket.emit(
           'join-room',
           { id, group: true },
-          (res: { status: string; message: string }) => {},
+          (_res: { status: string; message: string }) => {},
         );
 
         setGroupId('');

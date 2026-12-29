@@ -1,12 +1,12 @@
 import ContactBar from './ContactBar';
 
-import type { Dispatch, SetStateAction } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useLayoutEffect, useRef } from 'react';
+import { useState, useLayoutEffect, useRef, useContext } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { socket } from '../socket';
+import { CurrStateContext } from '../pages/Home';
 
 export interface message {
   _id: string;
@@ -20,24 +20,11 @@ export interface message {
 }
 
 interface props {
-  currContact: number;
-  currGroup: number;
-  group: boolean;
   ready: boolean;
   messages: message[];
-  setCurrContact: Dispatch<SetStateAction<number>>;
-  setCurrGroup: Dispatch<SetStateAction<number>>;
 }
 
-function Chat({
-  currContact,
-  currGroup,
-  group,
-  ready,
-  messages,
-  setCurrContact,
-  setCurrGroup,
-}: props) {
+function Chat({ ready, messages }: props) {
   const { user } = useAuth();
   const showErrorSuccess = useErrorSuccess();
 
@@ -46,7 +33,13 @@ function Chat({
 
   const chatsContainerRef = useRef<HTMLUListElement>(null);
 
+  const currStateContext = useContext(CurrStateContext);
+
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
+  if (!currStateContext) return null;
+
+  const { currContact, currGroup, group, setCurrContact, setCurrGroup } =
+    currStateContext;
 
   const justOpened = useRef(true);
 

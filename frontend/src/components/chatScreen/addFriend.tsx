@@ -1,17 +1,15 @@
 import { motion, AnimatePresence } from 'motion/react';
-import type { Dispatch, SetStateAction } from 'react';
-import type { modal } from '../../types';
-
-interface props {
-  group: boolean;
-  setCurrModal: Dispatch<SetStateAction<modal>>;
-  setIsModal: Dispatch<SetStateAction<boolean>>;
-}
+import { useContext } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
+import { CurrStateContext } from '../../pages/Home';
 
-function AddFriend({ group, setCurrModal, setIsModal }: props) {
+function AddFriend() {
   const { user } = useAuth();
+  const currStateContext = useContext(CurrStateContext);
+
+  if (!currStateContext) return null;
+  const { group, setCurrModal, setIsModal } = currStateContext;
 
   return (
     <AnimatePresence mode="popLayout">

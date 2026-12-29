@@ -1,43 +1,36 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import type { modal } from '../types';
 
 import type { RequestItem } from '../components/Friend';
 import { useAuth } from '../context/AuthContext';
+import { CurrStateContext } from '../pages/Home';
 
 interface props {
-  currContact: number;
-  currGroup: number;
   unread: Map<string, number>;
   setUnread: Dispatch<SetStateAction<Map<string, number>>>;
-  setCurrGroup: Dispatch<SetStateAction<number>>;
-  setCurrContact: Dispatch<SetStateAction<number>>;
-  setIsModal: Dispatch<SetStateAction<boolean>>;
-  setCurrModal: Dispatch<SetStateAction<modal>>;
   pendingRequets: RequestItem[];
-  group: boolean;
-  setGroup: Dispatch<SetStateAction<boolean>>;
 }
 
-function Sidebar({
-  currGroup,
-  setCurrGroup,
-  setCurrContact,
-  currContact,
-  setIsModal,
-  setCurrModal,
-  pendingRequets,
-  group,
-  setGroup,
-  unread,
-  setUnread,
-}: props) {
+function Sidebar({ pendingRequets, unread, setUnread }: props) {
   const { user } = useAuth();
-  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
-
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
+  const currStateContext = useContext(CurrStateContext);
+
+  if (!user) return <div className="text-black text-4xl">Not authorized</div>;
+  if (!currStateContext) return null;
+
+  const {
+    group,
+    setGroup,
+    currContact,
+    setCurrContact,
+    currGroup,
+    setCurrGroup,
+    setIsModal,
+    setCurrModal,
+  } = currStateContext;
 
   return (
     <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-84 border-r border-(--gray-6)">

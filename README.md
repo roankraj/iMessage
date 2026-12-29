@@ -10,6 +10,8 @@ A full-stack, real-time messaging application built with React, Express, MongoDB
 - View and remove contacts
 - Create, join, and leave persistent groups
 - Real-time direct and group messaging with stored history
+- Live room updates when you create, join, or leave a group, accept a request, or remove a contact
+- Custom token bucket rate limiter on the API
 - Unread message counts for contacts and groups
 - Sender names and avatars in group chats
 - Logout and profile-picture upload through the API (no UI yet)
@@ -19,7 +21,7 @@ A full-stack, real-time messaging application built with React, Express, MongoDB
 
 **Frontend:** React 19, TypeScript, Vite, React Router, Tailwind CSS, Motion, Socket.IO Client
 
-**Backend:** Node.js, Express 5, TypeScript, MongoDB with Mongoose, Socket.IO, JSON Web Tokens, bcrypt, Nodemailer, Multer, Cloudinary
+**Backend:** Node.js, Express 5, TypeScript, MongoDB with Mongoose, Socket.IO, JSON Web Tokens, bcrypt, Nodemailer, Mailtrap, Multer, Cloudinary
 
 **Design:** Figma
 
@@ -37,8 +39,8 @@ iMessage/
 
 - Node.js 22 or later
 - npm
-- MongoDB (local for development, or MongoDB Atlas)
-- An SMTP provider for verification emails
+- MongoDB running locally
+- A Mailtrap account (sandbox for development, API token for production)
 - A Cloudinary account for profile pictures
 
 ### Installation
@@ -60,16 +62,14 @@ PORT=3000
 MODE=DEV
 JWT_SECRET=replace-with-a-long-random-secret
 
-# Used outside DEV mode
-MONGODB_URI=mongodb+srv://<db_username>:<db_password>@<cluster-host>/
-MONGODB_USERNAME=your-database-username
-MONGODB_PASSWORD=your-database-password
-
-# Email verification
+# Email: Mailtrap sandbox (used unless MODE=PROD)
 EMAIL_HOST=your-smtp-host
 EMAIL_PORT=your-smtp-port
 EMAIL_USER=your-smtp-username
 EMAIL_PASS=your-smtp-password
+
+# Email: Mailtrap sending API (used when MODE=PROD)
+MAILTRAP_TOKEN=your-mailtrap-token
 
 # Profile-picture uploads
 CLOUDINARY_CLOUD_NAME=your-cloud-name
@@ -77,7 +77,7 @@ CLOUDINARY_API_KEY=your-api-key
 CLOUDINARY_API_SECRET=your-api-secret
 ```
 
-With `MODE=DEV`, the server connects to `mongodb://127.0.0.1:27017/iMessage`. Otherwise it uses the MongoDB settings above.
+The server currently always connects to `mongodb://127.0.0.1:27017/iMessage`. `MODE` only changes how email is sent: `PROD` sends real emails through Mailtrap's API, and anything else uses the SMTP sandbox. Emails are sent from `no-reply@ronakraj.site`, so change that address in `userController.ts` if you use your own domain.
 
 ### Running locally
 
@@ -120,6 +120,10 @@ Every endpoint except signup, verify, login, logout, and `/health` requires the 
 | Groups         | `PATCH /api/groups/join/:groupId`   | Join a group                                                          |
 | Groups         | `PATCH /api/groups/leave/:groupId`  | Leave a group                                                         |
 
+## Rate limiting
+
+Requests to the API, including `/health`, pass through an in-memory token bucket. Each IP address can burst up to 100 requests and regains 2 tokens per second. Requests over the limit get `429`. Socket.IO traffic is not rate limited.
+
 ## Real-time events
 
 Socket.IO shares the backend server and authenticates the handshake with the HTTP-only cookie. On connection, the server adds the socket to one room per contact and one per group.
@@ -129,8 +133,10 @@ Socket.IO shares the backend server and authenticates the handshake with the HTT
 | `ready`           | Server to client | None. Rooms are joined and the client can send                         |
 | `send-message`    | Client to server | `{ id, group, message }`, with a `{ status, message }` acknowledgement |
 | `receive-message` | Server to client | `{ _id, roomId, sender: { _id, username }, text }`                     |
+| `join-room`       | Client to server | `{ id, group }`, with a `{ status, message }` acknowledgement          |
+| `leave-room`      | Client to server | `{ id, group }`                                                        |
 
-`id` is the contact ID or group ID. Messages are limited to 2000 characters. The server checks contact or group membership before storing a message, and applies the same rule to history requests.
+`id` is the contact ID or group ID. Messages are limited to 2000 characters. The server checks contact or group membership before storing a message, and applies the same rule to `join-room` and history requests. When someone leaves a group or removes a contact, the server also removes the affected sockets from that room.
 
 ## Error handling
 
@@ -173,7 +179,11 @@ showErrorSuccess('Cannot reach the server', 'bg-red-700');
 
 ## Known limitations
 
-- Server and client URLs are hard-coded to `localhost`
+- Server, client, database, and verification link URLs are hard-coded to local addresses
+- A joined group appears in the sidebar only after a reload
+- The sender of a contact request sees the new contact only after a reload
+- If the verification email fails, signup returns an error but the account is still created
+- Rate limit buckets reset on restart, and behind a reverse proxy all users share one bucket
 
 ## Roadmap
 
@@ -182,3 +192,4 @@ showErrorSuccess('Cannot reach the server', 'bg-red-700');
 - Media and voice messages
 - Voice and video calls
 - End-to-end encryption
+- Redis integration (client is set up but not connected yet)

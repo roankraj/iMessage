@@ -4,30 +4,53 @@ import AddFriend from '../components/chatScreen/addFriend';
 import Chat from '../components/Chat';
 import NoSelected from '../components/chatScreen/noSelected';
 import AddGroup from '../components/chatScreen/addGroup';
+import Sidebar from '../components/Sidebar';
 
+import { useState, useEffect, createContext } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect } from 'react';
-
+import type { Dispatch, SetStateAction } from 'react';
 import type { modal } from '../types';
 import type { RequestItem, RequestResponse } from '../components/Friend';
+import type { message } from '../components/Chat';
+
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
-import Sidebar from '../components/Sidebar';
 import { socket } from '../socket';
-import type { message } from '../components/Chat';
+
+interface CurrStateContextType {
+  group: boolean;
+  setGroup: Dispatch<SetStateAction<boolean>>;
+  currContact: number;
+  setCurrContact: Dispatch<SetStateAction<number>>;
+  currGroup: number;
+  setCurrGroup: Dispatch<SetStateAction<number>>;
+  isModal: boolean;
+  setIsModal: Dispatch<SetStateAction<boolean>>;
+  currModal: modal;
+  setCurrModal: Dispatch<SetStateAction<modal>>;
+}
+
+export const CurrStateContext = createContext<CurrStateContextType | null>(
+  null,
+);
+export const ModalStateContext = createContext(null);
 
 function Home() {
   const { user } = useAuth();
+
   const [group, setGroup] = useState<boolean>(false);
-  const [currContact, setCurrContact] = useState<number>(-1);
   const [currGroup, setCurrGroup] = useState<number>(-1);
+  const [currContact, setCurrContact] = useState<number>(-1);
+
   const [isModal, setIsModal] = useState<boolean>(false);
   const [currModal, setCurrModal] = useState<modal>(null);
+
   const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
-  const [ready, setReady] = useState<boolean>(false);
   const [messages, setMessages] = useState<message[]>([]);
   const [unread, setUnread] = useState<Map<string, number>>(new Map());
   const showErrorSuccess = useErrorSuccess();
+
+  const [ready, setReady] = useState<boolean>(false);
 
   useEffect(() => {
     socket.on('ready', () => setReady(true));
@@ -132,74 +155,50 @@ function Home() {
 
   return (
     <div className="bg-(--bg) w-full h-screen flex min-w-0 relative">
-      <Sidebar
-        unread={unread}
-        setUnread={setUnread}
-        currContact={currContact}
-        setCurrContact={setCurrContact}
-        setIsModal={setIsModal}
-        setCurrModal={setCurrModal}
-        pendingRequets={pendingRequets}
-        currGroup={currGroup}
-        setCurrGroup={setCurrGroup}
-        group={group}
-        setGroup={setGroup}
-      />
+      <CurrStateContext.Provider
+        value={{
+          group,
+          setGroup,
+          currContact,
+          setCurrGroup,
+          currGroup,
+          setCurrContact,
+          isModal,
+          setIsModal,
+          currModal,
+          setCurrModal,
+        }}
+      >
+        <Sidebar
+          unread={unread}
+          setUnread={setUnread}
+          pendingRequets={pendingRequets}
+        />
 
-      <Chat
-        currContact={currContact}
-        setCurrGroup={setCurrGroup}
-        setCurrContact={setCurrContact}
-        currGroup={currGroup}
-        group={group}
-        ready={ready}
-        messages={messages}
-      />
+        <Chat ready={ready} messages={messages} />
 
-      <NoSelected
-        currContact={currContact}
-        currGroup={currGroup}
-        group={group}
-      />
+        <NoSelected />
+        <AddFriend />
+        <AddGroup />
 
-      <AddFriend
-        group={group}
-        setCurrModal={setCurrModal}
-        setIsModal={setIsModal}
-      />
-
-      <AddGroup
-        group={group}
-        setCurrModal={setCurrModal}
-        setIsModal={setIsModal}
-      />
-
-      <AnimatePresence>
-        {isModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="w-full h-full bg-black/75 backdrop-blur-sm absolute flex items-center justify-center"
-          >
-            <Group
-              setGroup={setGroup}
-              currModal={currModal}
-              setCurrModal={setCurrModal}
-              setIsModal={setIsModal}
-            />
-
-            <Friend
-              currModal={currModal}
-              setCurrModal={setCurrModal}
-              setIsModal={setIsModal}
-              setPendingRequests={setPendingRequests}
-              pendingRequets={pendingRequets}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <AnimatePresence>
+          {isModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="w-full h-full bg-black/75 backdrop-blur-sm absolute flex items-center justify-center"
+            >
+              <Group />
+              <Friend
+                setPendingRequests={setPendingRequests}
+                pendingRequets={pendingRequets}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </CurrStateContext.Provider>
     </div>
   );
 }

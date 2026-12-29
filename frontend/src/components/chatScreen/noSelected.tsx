@@ -1,16 +1,16 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
+import { CurrStateContext } from '../../pages/Home';
+import { useContext } from 'react';
 
-interface props {
-  group: boolean;
-  currGroup: number;
-  currContact: number;
-}
-
-function NoSelected({ group, currGroup, currContact }: props) {
+function NoSelected() {
   const { user } = useAuth();
+  const currStateContext = useContext(CurrStateContext);
 
   if (!user) return <></>;
+  if (!currStateContext) return null;
+
+  const { group, currGroup, currContact } = currStateContext;
 
   return (
     <AnimatePresence mode="popLayout">

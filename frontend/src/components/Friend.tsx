@@ -1,13 +1,11 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { useSound } from 'react-sounds';
-
-import type { modal } from '../types';
 
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { socket } from '../socket';
+import { CurrStateContext } from '../pages/Home';
 
 export interface pendingReq {
   _id: string;
@@ -28,30 +26,23 @@ export interface RequestResponse {
 }
 
 interface FriendProps {
-  currModal: modal;
-  setCurrModal: Dispatch<SetStateAction<modal>>;
-  setIsModal: Dispatch<SetStateAction<boolean>>;
   setPendingRequests: Dispatch<SetStateAction<RequestItem[]>>;
   pendingRequets: RequestItem[];
 }
 
-function Friend({
-  currModal,
-  setCurrModal,
-  setIsModal,
-  setPendingRequests,
-  pendingRequets,
-}: FriendProps) {
+function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
   const { user, setUser } = useAuth();
+  const currStateContext = useContext(CurrStateContext);
 
   const [selected, setSelected] = useState<number>(0);
   const [contact, setContact] = useState<string>('');
   const [processing, setProcessing] = useState<boolean>(false);
 
-  // const { play: playAccept } = useSound('notification/completed'); causes lag
-
   const showErrorSuccess = useErrorSuccess();
   if (!user) return <div className="text-black text-4xl">Not authorized</div>;
+  if (!currStateContext) return null;
+
+  const { currModal, setCurrModal, setIsModal } = currStateContext;
 
   const handleRequest = async () => {
     try {
@@ -154,7 +145,7 @@ function Friend({
           socket.emit(
             'join-room',
             { id: pendingReq._id, group: false },
-            (res: { status: string; message: string }) => {},
+            (_res: { status: string; message: string }) => {},
           );
         }
       })
