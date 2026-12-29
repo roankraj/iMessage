@@ -294,7 +294,7 @@ export const getMe = async (
       })
       .populate({
         path: 'groups',
-        select: 'name',
+        select: 'name groupPic',
       });
 
     if (!user) {
@@ -448,7 +448,7 @@ export const uploadProfilePic = async (
           public_id: result.public_id,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     if (!user) {

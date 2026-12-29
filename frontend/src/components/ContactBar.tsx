@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { socket } from '../socket';
@@ -24,6 +24,7 @@ function ContactBar({
   const { user, setUser } = useAuth();
   const [dropdown, setDropdown] = useState<boolean>(false);
   const [processing, setProcessing] = useState<boolean>(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const showErrorSuccess = useErrorSuccess();
 
@@ -113,6 +114,48 @@ function ContactBar({
       .finally(() => setProcessing(false));
   };
 
+  const handleUploadGroupPic = (file: File) => {
+    if (currGroup === -1) return;
+
+    const groupId = user.groups[currGroup]._id;
+    setProcessing(true);
+
+    const formData = new FormData();
+    formData.append('groupPic', file);
+
+    fetch(`http://localhost:3000/api/groups/group-pic/${groupId}`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    })
+      .then(async (res) => {
+        const data = await res.json();
+
+        if (!res.ok) {
+          showErrorSuccess(
+            data.message || 'Something went wrong',
+            'bg-red-700',
+          );
+          return;
+        }
+
+        setUser((prev) => {
+          if (!prev) return prev;
+
+          return {
+            ...prev,
+            groups: prev.groups.map((group) => {
+              if (group._id !== groupId) return group;
+
+              return { ...group, groupPic: data.data.groupPic };
+            }),
+          };
+        });
+      })
+      .catch(() => showErrorSuccess('Something went wrong', 'bg-red-700'))
+      .finally(() => setProcessing(false));
+  };
+
   return (
     <div className="bg-(--bg-dark) border-b border-(--gray-6) flex items-center p-4 pl-7">
       <div className="flex items-center flex-1 gap-5">
@@ -123,11 +166,14 @@ function ContactBar({
             className="size-13 rounded-full"
             alt="avatar"
             src={
-              !group &&
-              currContact !== -1 &&
-              user.contacts[currContact]?.profilePic?.url
-                ? user.contacts[currContact].profilePic.url
-                : 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20class%3D%22ionicon%22%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M256%2048C141.31%2048%2048%20141.31%2048%20256s93.31%20208%20208%20208%20208-93.31%20208-208S370.69%2048%20256%2048m-50.22%20116.82C218.45%20151.39%20236.28%20144%20256%20144s37.39%207.44%2050.11%2020.94c12.89%2013.68%2019.16%2032.06%2017.68%2051.82C320.83%20256%20290.43%20288%20256%20288s-64.89-32-67.79-71.25c-1.47-19.92%204.79-38.36%2017.57-51.93M256%20432a175.5%20175.5%200%200%201-126-53.22%20122.9%20122.9%200%200%201%2035.14-33.44C190.63%20329%20222.89%20320%20256%20320s65.37%209%2090.83%2025.34A122.9%20122.9%200%200%201%20382%20378.78%20175.45%20175.45%200%200%201%20256%20432%22%2F%3E%3C%2Fsvg%3E'
+              group
+                ? currGroup !== -1 && user.groups[currGroup]?.groupPic?.url
+                  ? user.groups[currGroup]?.groupPic?.url
+                  : 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20class%3D%22ionicon%22%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M256%2048C141.31%2048%2048%20141.31%2048%20256s93.31%20208%20208%20208%20208-93.31%20208-208S370.69%2048%20256%2048m-50.22%20116.82C218.45%20151.39%20236.28%20144%20256%20144s37.39%207.44%2050.11%2020.94c12.89%2013.68%2019.16%2032.06%2017.68%2051.82C320.83%20256%20290.43%20288%20256%20288s-64.89-32-67.79-71.25c-1.47-19.92%204.79-38.36%2017.57-51.93M256%20432a175.5%20175.5%200%200%201-126-53.22%20122.9%20122.9%200%200%201%2035.14-33.44C190.63%20329%20222.89%20320%20256%20320s65.37%209%2090.83%2025.34A122.9%20122.9%200%200%201%20382%20378.78%20175.45%20175.45%200%200%201%20256%20432%22%2F%3E%3C%2Fsvg%3E'
+                : currContact !== -1 &&
+                    user.contacts[currContact]?.profilePic?.url
+                  ? user.contacts[currContact].profilePic.url
+                  : 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20class%3D%22ionicon%22%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M256%2048C141.31%2048%2048%20141.31%2048%20256s93.31%20208%20208%20208%20208-93.31%20208-208S370.69%2048%20256%2048m-50.22%20116.82C218.45%20151.39%20236.28%20144%20256%20144s37.39%207.44%2050.11%2020.94c12.89%2013.68%2019.16%2032.06%2017.68%2051.82C320.83%20256%20290.43%20288%20256%20288s-64.89-32-67.79-71.25c-1.47-19.92%204.79-38.36%2017.57-51.93M256%20432a175.5%20175.5%200%200%201-126-53.22%20122.9%20122.9%200%200%201%2035.14-33.44C190.63%20329%20222.89%20320%20256%20320s65.37%209%2090.83%2025.34A122.9%20122.9%200%200%201%20382%20378.78%20175.45%20175.45%200%200%201%20256%20432%22%2F%3E%3C%2Fsvg%3E'
             }
           />
         </button>
@@ -148,7 +194,7 @@ function ContactBar({
         </div>
       </div>
       <div className="flex text-3xl items-center gap-9 relative">
-        <motion.button
+        {/* <motion.button
           whileTap={{ scale: 0.95 }}
           className="flex items-center justify-center hover:cursor-pointer relative"
         >
@@ -161,7 +207,7 @@ function ContactBar({
         >
           <ion-icon name="videocam-outline"></ion-icon>
           <div className="absolute bg-transparent hover:bg-[rgba(255,255,355,0.15)] rounded-full w-14 h-14"></div>
-        </motion.button>
+        </motion.button> */}
         <button
           onClick={() => setDropdown(!dropdown)}
           className="flex items-center justify-center hover:cursor-pointer relative"
@@ -183,7 +229,7 @@ function ContactBar({
             style={{ willChange: 'transform' }}
             className="absolute flex flex-col gap-5 text-2xl right-5 top-18 bg-[#1B1B1B] border border-[#333333] p-6 py-5 rounded-2xl"
           >
-            <li>
+            {/* <li>
               <button className="flex gap-5 items-center hover:cursor-pointer w-full relative">
                 <div className="shrink-0 text-3xl flex items-center justify-center">
                   <ion-icon name="link-outline"></ion-icon>
@@ -200,7 +246,7 @@ function ContactBar({
                 <span>Add member</span>
                 <div className="hover:bg-[rgba(256,256,256,0.09)] rounded-xl absolute w-[120%] h-[160%] top-1/2 right-1/2 translate-x-1/2 -translate-y-1/2"></div>
               </button>
-            </li>
+            </li> */}
             <li>
               <button
                 onClick={handleLeaveGroup}
@@ -213,6 +259,34 @@ function ContactBar({
                 <span>Leave group</span>
                 <div className="hover:bg-[rgba(256,256,256,0.09)] rounded-xl absolute w-[120%] h-[160%] top-1/2 right-1/2 translate-x-1/2 -translate-y-1/2"></div>
               </button>
+            </li>
+            <li className={processing ? 'text-gray-500' : ''}>
+              <form>
+                <input
+                  ref={inputRef}
+                  className="hidden"
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleUploadGroupPic(file);
+
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="flex gap-5 items-center hover:cursor-pointer w-full relative"
+                >
+                  <div className="shrink-0 text-3xl flex items-center justify-center">
+                    <ion-icon name="camera-outline"></ion-icon>
+                  </div>
+                  <span>Add group photo</span>
+                  <div className="hover:bg-[rgba(256,256,256,0.09)] rounded-xl absolute w-[120%] h-[160%] top-1/2 right-1/2 translate-x-1/2 -translate-y-1/2"></div>
+                </button>
+              </form>
             </li>
           </motion.ul>
         )}

@@ -1,5 +1,6 @@
 import Welcome from './pages/Welcome';
 import Home from './pages/Home';
+import NotFound from './pages/NotFound';
 
 import { useState, useEffect } from 'react';
 import { Route, Routes, Navigate } from 'react-router';
@@ -74,6 +75,8 @@ function App() {
             )
           }
         />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </AuthContext.Provider>
   );

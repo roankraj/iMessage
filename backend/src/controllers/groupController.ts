@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 import { Groups } from '../models/Groups.js';
 import { Users } from '../models/Users.js';
 import type { Server } from 'socket.io';
-import app from '../app.js';
+import uploadToCloudinary from '../util/uploadToCloudinary.js';
+import cloudinary from '../config/cloudinary.js';
 
 export const createGroup = async (
   req: Request,
@@ -195,6 +196,61 @@ export const leaveGroup = async (
     }
 
     return res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const groupPhoto = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const rawGroupId = req.params.groupId;
+
+    if (
+      typeof rawGroupId !== 'string' ||
+      !mongoose.Types.ObjectId.isValid(rawGroupId)
+    ) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Invalid group id',
+      });
+    }
+
+    const groupId = new mongoose.Types.ObjectId(rawGroupId);
+
+    if (!req.file)
+      return res.status(400).json({
+        message: 'No image provided',
+      });
+
+    const result = await uploadToCloudinary(req.file.buffer);
+
+    const group = await Groups.findByIdAndUpdate(
+      groupId,
+      {
+        groupPic: {
+          url: result.secure_url,
+          public_id: result.public_id,
+        },
+      },
+      { returnDocument: 'after' },
+    );
+
+    if (!group) {
+      await cloudinary.uploader.destroy(result.public_id);
+
+      return res.status(404).json({
+        message: 'Group not found',
+      });
+    }
+
+    res.status(200).json({
+      status: 'success',
+      data: { groupPic: group.groupPic },
+    });
   } catch (err) {
     next(err);
   }

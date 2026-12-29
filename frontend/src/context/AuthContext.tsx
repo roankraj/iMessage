@@ -13,6 +13,10 @@ export interface contact {
 export interface group {
   _id: string;
   name: string;
+  groupPic?: {
+    url: string | null;
+    public_id: string | null;
+  };
 }
 
 export interface User {
