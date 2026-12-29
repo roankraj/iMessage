@@ -10,6 +10,8 @@ import userRouter from './routes/userRoutes.js';
 import requestRouter from './routes/requestRoutes.js';
 import messageRouter from './routes/messageRoutes.js';
 import groupRouter from './routes/groupRoutes.js';
+import authRouter from './routes/authRoutes.js';
+
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { tokenRateLimiter } from './middleware/rate-limiter.js';
 
@@ -45,6 +47,7 @@ app.use('/api/users', userRouter);
 app.use('/api/requests', requestRouter);
 app.use('/api/messages', messageRouter);
 app.use('/api/groups', groupRouter);
+app.use('/api/auth', authRouter);
 
 app.use(notFound);
 app.use(errorHandler);

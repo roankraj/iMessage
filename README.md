@@ -191,7 +191,6 @@ showErrorSuccess('Cannot reach the server', 'bg-red-700');
 ## Roadmap
 
 - Anonymous chat rooms with temporary usernames
-- OAuth sign-in
 - Media and voice messages
 - Voice and video calls
 - End-to-end encryption

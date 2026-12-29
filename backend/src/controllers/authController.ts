@@ -1,16 +1,17 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 import { Users } from '../models/Users.js';
-import crypto from 'crypto';
+import crypto, { randomBytes } from 'crypto';
+import googleClient from '../config/google.js';
 
 export const sendToken = (res: Response, _id: string) => {
   const token = jwt.sign({ _id }, process.env.JWT_SECRET!, {
-    expiresIn: '90d',
+    expiresIn: '30d',
   });
 
   res.cookie('token', token, {
     httpOnly: true,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: 30 * 24 * 60 * 60 * 1000,
   });
 };
 
@@ -51,9 +52,10 @@ export const protect = async (
     next();
   } catch (err) {
     if (err instanceof jwt.JsonWebTokenError) {
-      return res
-        .status(401)
-        .json({ status: 'fail', message: 'Invalid or expired authentication token' });
+      return res.status(401).json({
+        status: 'fail',
+        message: 'Invalid or expired authentication token',
+      });
     }
 
     next(err);
@@ -63,8 +65,101 @@ export const protect = async (
 export const restrictTo = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!roles.includes(req.role!))
-      return res.status(403).json({ status: 'fail', message: 'Permission denied' });
+      return res
+        .status(403)
+        .json({ status: 'fail', message: 'Permission denied' });
 
     next();
   };
+};
+
+export const googleLogin = (req: Request, res: Response) => {
+  const state = randomBytes(32).toString('hex');
+
+  res.cookie('oauth_state', state, {
+    httpOnly: true,
+    maxAge: 5 * 60 * 1000,
+    secure: process.env.MODE === 'PROD',
+    sameSite: 'lax',
+  });
+
+  const url = googleClient.generateAuthUrl({
+    access_type: 'online',
+    scope: ['openid', 'email', 'profile'],
+    state,
+  });
+
+  return res.redirect(url);
+};
+
+export const googleCallback = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { code, state } = req.query;
+
+    if (
+      typeof code !== 'string' ||
+      typeof state !== 'string' ||
+      !req.cookies?.oauth_state ||
+      state !== req.cookies.oauth_state
+    ) {
+      return res.status(400).send('Invalid OAuth request');
+    }
+
+    res.clearCookie('oauth_state');
+
+    const { tokens } = await googleClient.getToken(code);
+    if (!tokens.id_token)
+      return res.status(401).send('Google authentication failed');
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: process.env.GOOGLE_CLIENT_ID!,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload?.email || payload.email_verified !== true || !payload.sub) {
+      return res.status(401).send('Invalid Google account');
+    }
+
+    let user = await Users.findOne({
+      $or: [{ googleId: payload.sub }, { email: payload.email }],
+    });
+
+    const baseUsername =
+      (payload.name ?? 'user')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/_+/g, '_')
+        .slice(0, 80) || 'user';
+
+    if (!user) {
+      user = await Users.create({
+        email: payload.email,
+        username: `${baseUsername}_${payload.sub.slice(-12)}`,
+        googleId: payload.sub,
+      });
+    } else if (!user.googleId) {
+      user.googleId = payload.sub;
+      await user.save();
+    }
+
+    const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET!, {
+      expiresIn: '30d',
+    });
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.redirect(`${process.env.CLIENT_URL}/`);
+  } catch (err) {
+    next(err);
+  }
 };

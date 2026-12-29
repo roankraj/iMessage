@@ -254,7 +254,7 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
             }`}
           />
         </button>
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 flex flex-col truncate">
           <span
             onClick={() => setShowProfilePopup(!showProfilePopup)}
             className="text-2xl hover:underline hover:cursor-pointer"
@@ -296,7 +296,7 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
               exit={{ scale: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeOut' }}
               style={{ originX: 0, originY: 1 }}
-              className="absolute bg-[#333333] p-9 py-12 rounded-xl bottom-21 w-[65%] left-0 text-2xl flex flex-col gap-8"
+              className="absolute bg-[#333333] p-9 py-12 rounded-xl bottom-21 left-0 text-2xl flex flex-col gap-8"
             >
               <div className="flex items-center justify-center">
                 <form>

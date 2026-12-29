@@ -34,7 +34,7 @@ router
 
 router
   .route('/:id')
-  .get(getOneUser)
+  .get(restrictTo('admin'), getOneUser)
   .delete(restrictTo('admin'), deleteUserById);
 
 export default router;

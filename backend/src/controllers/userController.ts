@@ -162,7 +162,7 @@ export const login = async (
       email: email.trim().toLowerCase(),
     }).select('+password');
 
-    if (!user) {
+    if (!user || !user.password) {
       return res.status(401).json({
         status: 'fail',
         message: 'Incorrect email or password',

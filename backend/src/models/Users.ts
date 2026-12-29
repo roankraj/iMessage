@@ -4,7 +4,7 @@ import validator from 'validator';
 
 export interface IUser {
   username: string;
-  password: string;
+  password?: string;
   email: string;
   passwordChangedAt: Date;
   contacts: mongoose.Types.ObjectId[];
@@ -17,6 +17,7 @@ export interface IUser {
   isVerified: boolean;
   verifyToken?: string | undefined;
   verifyExpires?: Date | undefined;
+  googleId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,7 +33,9 @@ const usersSchema = new mongoose.Schema<IUser>(
     },
     password: {
       type: String,
-      required: true,
+      required: function () {
+        return !this.googleId;
+      },
       select: false,
     },
     email: {
@@ -75,12 +78,17 @@ const usersSchema = new mongoose.Schema<IUser>(
       type: Date,
       select: false,
     },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
   },
   { timestamps: true },
 );
 
 usersSchema.pre('save', async function () {
-  if (!this.isModified('password')) return;
+  if (!this.isModified('password') || !this.password) return;
 
   this.password = await bcrypt.hash(this.password, 12);
   this.passwordChangedAt = new Date();

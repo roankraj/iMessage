@@ -48,7 +48,10 @@ function Welcome({
         const data = await res.json();
 
         if (!res.ok) {
-          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          showErrorSuccess(
+            data.message || 'Something went wrong',
+            'bg-red-700',
+          );
           return;
         }
 
@@ -79,7 +82,10 @@ function Welcome({
         const data = await res.json();
 
         if (!res.ok) {
-          showErrorSuccess(data.message || 'Something went wrong', 'bg-red-700');
+          showErrorSuccess(
+            data.message || 'Something went wrong',
+            'bg-red-700',
+          );
           return;
         }
 
@@ -195,8 +201,14 @@ function Welcome({
               <div className="bg-gray-400 w-full h-0.5"></div>
             </div>
             <div>
-              <button className="w-full text-center bg-(--gray-3) rounded-xl p-3 text-2xl hover:cursor-pointer hover:bg-[#444444]">
-                Log in with Google
+              <button
+                onClick={() => {
+                  window.location.href =
+                    'http://localhost:3000/api/auth/google';
+                }}
+                className="w-full text-center bg-(--gray-3) rounded-xl p-3 text-2xl hover:cursor-pointer hover:bg-[#444444]"
+              >
+                Continue with Google
               </button>
             </div>
           </div>

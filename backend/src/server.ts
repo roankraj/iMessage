@@ -1,8 +1,8 @@
+import 'dotenv/config';
 import { Server } from 'socket.io';
 import { createServer } from 'node:http';
 import app from './app.js';
 import mongoose from 'mongoose';
-import 'dotenv/config';
 import { socketAuth } from './middleware/socketAuth.js';
 import { Messages } from './models/Messages.js';
 import { Users } from './models/Users.js';
