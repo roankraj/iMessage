@@ -11,7 +11,7 @@ import { Groups } from './models/Groups.js';
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: 'http://localhost:5173',
+    origin: process.env.CLIENT_URL,
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -244,14 +244,14 @@ io.on('connection', async (socket) => {
 
 const port: number = Number(process.env.PORT) || 3000;
 
-// const db: string =
-//   process.env.MODE === 'DEV'
-//     ? 'mongodb://127.0.0.1:27017/iMessage'
-//     : process.env
-//         .MONGODB_URI!.replace('<db_password>', process.env.MONGODB_PASSWORD!)
-//         .replace('<db_username>', process.env.MONGODB_USERNAME!);
+const db: string =
+  process.env.MODE === 'DEV'
+    ? 'mongodb://127.0.0.1:27017/iMessage'
+    : process.env
+        .MONGODB_URI!.replace('<db_password>', process.env.MONGODB_PASSWORD!)
+        .replace('<db_username>', process.env.MONGODB_USERNAME!);
 
-const db: string = 'mongodb://127.0.0.1:27017/iMessage';
+// const db: string = 'mongodb://127.0.0.1:27017/iMessage';
 
 if (!db) console.log('DB URI missing');
 

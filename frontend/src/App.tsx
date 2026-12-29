@@ -57,6 +57,7 @@ function App() {
         user,
         setUser,
         loggedin,
+        setLoggedin,
       }}
     >
       <Routes>

@@ -35,6 +35,7 @@ interface AuthContextType {
   user: User | null;
   setUser: Dispatch<SetStateAction<User | null>>;
   loggedin: boolean;
+  setLoggedin: Dispatch<SetStateAction<boolean | null>>;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);

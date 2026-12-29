@@ -220,10 +220,22 @@ export const groupPhoto = async (
     }
 
     const groupId = new mongoose.Types.ObjectId(rawGroupId);
+    const userObjectId = new mongoose.Types.ObjectId(req.userId);
 
     if (!req.file)
       return res.status(400).json({
         message: 'No image provided',
+      });
+
+    const isMember = await Groups.exists({
+      _id: groupId,
+      participants: userObjectId,
+    });
+
+    if (!isMember)
+      return res.status(403).json({
+        status: 'fail',
+        message: 'You do not have access to this group',
       });
 
     const result = await uploadToCloudinary(req.file.buffer);

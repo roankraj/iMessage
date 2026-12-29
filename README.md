@@ -14,7 +14,9 @@ A full-stack, real-time messaging application built with React, Express, MongoDB
 - Custom token bucket rate limiter on the API
 - Unread message counts for contacts and groups
 - Sender names and avatars in group chats
-- Logout and profile-picture upload through the API (no UI yet)
+- Upload profile and group pictures, stored on Cloudinary
+- Custom page for unknown routes
+- Logout through the API
 - Role-based protection for admin user routes
 
 ## Tech stack
@@ -41,7 +43,7 @@ iMessage/
 - npm
 - MongoDB running locally
 - A Mailtrap account (sandbox for development, API token for production)
-- A Cloudinary account for profile pictures
+- A Cloudinary account for profile and group pictures
 
 ### Installation
 
@@ -99,26 +101,27 @@ The frontend runs at `http://localhost:5173` and the backend at `http://localhos
 
 Every endpoint except signup, verify, login, logout, and `/health` requires the authentication cookie.
 
-| Area           | Endpoint                            | Purpose                                                               |
-| -------------- | ----------------------------------- | --------------------------------------------------------------------- |
-| Health         | `GET /health`                       | Check that the server is up                                           |
-| Authentication | `POST /api/users/signup`            | Create an account and send a verification email                       |
-| Authentication | `GET /api/users/verify/:token`      | Verify an account                                                     |
-| Authentication | `POST /api/users/login`             | Sign in and set the cookie                                            |
-| Authentication | `POST /api/users/logout`            | Sign out                                                              |
-| Current user   | `GET /api/users/me`                 | Get the signed-in user, contacts, and groups                          |
-| Profile        | `POST /api/users/profile-pic`       | Upload an image (`multipart/form-data`, field `profilePic`, max 8 MB) |
-| Contacts       | `GET /api/users/contacts`           | List contacts                                                         |
-| Contacts       | `DELETE /api/users/contacts`        | Remove a contact (`contactId` in the body)                            |
-| Requests       | `GET /api/requests`                 | List pending requests                                                 |
-| Requests       | `POST /api/requests`                | Send a request                                                        |
-| Requests       | `PATCH /api/requests`               | Accept or reject a request                                            |
-| Requests       | `PATCH /api/requests/cancel`        | Cancel a sent request                                                 |
-| Messages       | `GET /api/messages/:id?type=direct` | Get direct-message history with a contact                             |
-| Messages       | `GET /api/messages/:id?type=group`  | Get history for a group you belong to                                 |
-| Groups         | `POST /api/groups`                  | Create a group                                                        |
-| Groups         | `PATCH /api/groups/join/:groupId`   | Join a group                                                          |
-| Groups         | `PATCH /api/groups/leave/:groupId`  | Leave a group                                                         |
+| Area           | Endpoint                              | Purpose                                                                  |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| Health         | `GET /health`                         | Check that the server is up                                              |
+| Authentication | `POST /api/users/signup`              | Create an account and send a verification email                          |
+| Authentication | `GET /api/users/verify/:token`        | Verify an account                                                        |
+| Authentication | `POST /api/users/login`               | Sign in and set the cookie                                               |
+| Authentication | `POST /api/users/logout`              | Sign out                                                                 |
+| Current user   | `GET /api/users/me`                   | Get the signed-in user, contacts, and groups                             |
+| Profile        | `POST /api/users/profile-pic`         | Upload an image (`multipart/form-data`, field `profilePic`, max 8 MB)    |
+| Contacts       | `GET /api/users/contacts`             | List contacts                                                            |
+| Contacts       | `DELETE /api/users/contacts`          | Remove a contact (`contactId` in the body)                               |
+| Requests       | `GET /api/requests`                   | List pending requests                                                    |
+| Requests       | `POST /api/requests`                  | Send a request                                                           |
+| Requests       | `PATCH /api/requests`                 | Accept or reject a request                                               |
+| Requests       | `PATCH /api/requests/cancel`          | Cancel a sent request                                                    |
+| Messages       | `GET /api/messages/:id?type=direct`   | Get direct-message history with a contact                                |
+| Messages       | `GET /api/messages/:id?type=group`    | Get history for a group you belong to                                    |
+| Groups         | `POST /api/groups`                    | Create a group                                                           |
+| Groups         | `PATCH /api/groups/join/:groupId`     | Join a group                                                             |
+| Groups         | `PATCH /api/groups/leave/:groupId`    | Leave a group                                                            |
+| Groups         | `POST /api/groups/group-pic/:groupId` | Upload a group image (`multipart/form-data`, field `groupPic`, max 8 MB) |
 
 ## Rate limiting
 

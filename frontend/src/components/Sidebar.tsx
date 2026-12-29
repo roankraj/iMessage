@@ -1,12 +1,12 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useContext, useRef } from 'react';
+import { useNavigate } from 'react-router';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { RequestItem } from '../components/Friend';
 import { useAuth } from '../context/AuthContext';
 import { CurrStateContext } from '../pages/Home';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
-import { g } from 'motion/react-m';
 
 interface props {
   unread: Map<string, number>;
@@ -15,13 +15,14 @@ interface props {
 }
 
 function Sidebar({ pendingRequets, unread, setUnread }: props) {
-  const { user, setUser } = useAuth();
+  const { user, setUser, setLoggedin } = useAuth();
   const [showAddPopup, setShowAddPopup] = useState<boolean>(false);
   const [showProfilePopup, setShowProfilePopup] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
   const currStateContext = useContext(CurrStateContext);
   const inputRef = useRef<HTMLInputElement>(null);
   const [processing, setProcessing] = useState<boolean>(false);
+  const navigate = useNavigate();
 
   const showErrorSuccess = useErrorSuccess();
 
@@ -69,6 +70,32 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
       })
       .catch(() => showErrorSuccess('Something went wrong', 'bg-red-700'))
       .finally(() => setProcessing(false));
+  };
+
+  const logout = () => {
+    fetch('http://localhost:3000/api/users/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          showErrorSuccess(
+            data && data.message ? data.message : 'Something went wrong',
+            'bg-red-700',
+          );
+
+          return;
+        }
+
+        setLoggedin(false);
+        setUser(null);
+        navigate('/welcome', { replace: true });
+      })
+      .catch(() => showErrorSuccess('Something went wrong', 'bg-red-700'));
   };
 
   return (
@@ -314,6 +341,12 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
                 <span className="font-medium text-[#dddddd]">Email</span>
                 <span>{user.email}</span>
               </div>
+              <button
+                onClick={logout}
+                className="absolute top-0 right-0 hover:bg-red-700 rounded-full size-10 text-2xl flex items-center justify-center hover:cursor-pointer"
+              >
+                <ion-icon name="power-outline"></ion-icon>
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
