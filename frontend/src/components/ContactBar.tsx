@@ -5,6 +5,7 @@ import { useState, useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { socket } from '../socket';
+import { API_URL } from '../config';
 
 interface props {
   currContact: number;
@@ -36,7 +37,7 @@ function ContactBar({
 
     const groupId = user.groups[currGroup]._id;
 
-    fetch(`http://localhost:3000/api/groups/leave/${groupId}`, {
+    fetch(`${API_URL}/api/groups/leave/${groupId}`, {
       method: 'PATCH',
       credentials: 'include',
     })
@@ -72,7 +73,7 @@ function ContactBar({
 
     const contactId = user.contacts[currContact]._id;
 
-    fetch('http://localhost:3000/api/users/contacts/', {
+    fetch(`${API_URL}/api/users/contacts/`, {
       method: 'DELETE',
       credentials: 'include',
       headers: {
@@ -123,7 +124,7 @@ function ContactBar({
     const formData = new FormData();
     formData.append('groupPic', file);
 
-    fetch(`http://localhost:3000/api/groups/group-pic/${groupId}`, {
+    fetch(`${API_URL}/api/groups/group-pic/${groupId}`, {
       method: 'POST',
       credentials: 'include',
       body: formData,

@@ -5,6 +5,7 @@ import { socket } from '../socket';
 import { useAuth } from '../context/AuthContext';
 import { CurrStateContext } from '../pages/Home';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
+import { API_URL } from '../config';
 
 function Group() {
   const [groupName, setGroupName] = useState<string>('');
@@ -23,7 +24,7 @@ function Group() {
     setProcessing(true);
     const payload = { name };
 
-    fetch('http://localhost:3000/api/groups/', {
+    fetch(`${API_URL}/api/groups/`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -73,7 +74,7 @@ function Group() {
   const handleJoinGroup = (id: string) => {
     setProcessing(true);
 
-    fetch(`http://localhost:3000/api/groups/join/${id}`, {
+    fetch(`${API_URL}/api/groups/join/${id}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

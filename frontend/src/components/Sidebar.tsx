@@ -7,6 +7,7 @@ import type { RequestItem } from '../components/Friend';
 import { useAuth } from '../context/AuthContext';
 import { CurrStateContext } from '../pages/Home';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
+import { API_URL } from '../config';
 
 interface props {
   unread: Map<string, number>;
@@ -46,7 +47,7 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
     const formData = new FormData();
     formData.append('profilePic', file);
 
-    fetch('http://localhost:3000/api/users/profile-pic', {
+    fetch(`${API_URL}/api/users/profile-pic`, {
       method: 'POST',
       credentials: 'include',
       body: formData,
@@ -73,7 +74,7 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
   };
 
   const logout = () => {
-    fetch('http://localhost:3000/api/users/logout', {
+    fetch(`${API_URL}/api/users/logout`, {
       method: 'POST',
       credentials: 'include',
       headers: {

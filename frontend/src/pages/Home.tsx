@@ -16,6 +16,7 @@ import type { message } from '../components/Chat';
 import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { socket } from '../socket';
+import { API_URL } from '../config';
 
 interface CurrStateContextType {
   group: boolean;
@@ -97,7 +98,7 @@ function Home() {
     let stale = false;
 
     fetch(
-      `http://localhost:3000/api/messages/${group ? user.groups[currGroup]._id : user.contacts[currContact]._id}?type=${group ? 'group' : 'direct'}`,
+      `${API_URL}/api/messages/${group ? user.groups[currGroup]._id : user.contacts[currContact]._id}?type=${group ? 'group' : 'direct'}`,
       {
         credentials: 'include',
         headers: {
@@ -126,7 +127,7 @@ function Home() {
   }, [currContact, currGroup, group]);
 
   useEffect(() => {
-    fetch('http://localhost:3000/api/requests/', {
+    fetch(`${API_URL}/api/requests/`, {
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
     })

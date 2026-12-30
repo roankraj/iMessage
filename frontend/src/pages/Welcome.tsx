@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router';
 
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
+import { API_URL } from '../config';
 
 interface UserForm {
   username?: string;
@@ -204,7 +205,7 @@ function Welcome({
               <button
                 onClick={() => {
                   window.location.href =
-                    'http://localhost:3000/api/auth/google';
+                    `${API_URL}/api/auth/google`;
                 }}
                 className="w-full text-center bg-(--gray-3) rounded-xl p-3 text-2xl hover:cursor-pointer hover:bg-[#444444]"
               >

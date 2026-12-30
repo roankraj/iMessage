@@ -8,8 +8,9 @@ import { Route, Routes, Navigate } from 'react-router';
 import { AuthContext } from './context/AuthContext';
 import { useErrorSuccess } from './context/ErrorSuccessContext';
 import type { User } from './context/AuthContext';
+import { API_URL } from './config';
 
-const API: string = 'http://localhost:3000/api';
+const API: string = `${API_URL}/api`;
 
 function App() {
   const [user, setUser] = useState<User | null>(null);

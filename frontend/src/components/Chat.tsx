@@ -28,7 +28,7 @@ function Chat({ ready, messages }: props) {
   const { user } = useAuth();
   const showErrorSuccess = useErrorSuccess();
 
-  const [typing, setTyping] = useState<boolean>(false);
+  const [typing] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
 
   const chatsContainerRef = useRef<HTMLUListElement>(null);

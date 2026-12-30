@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { socket } from '../socket';
 import { CurrStateContext } from '../pages/Home';
+import { API_URL } from '../config';
 
 export interface pendingReq {
   _id: string;
@@ -49,7 +50,7 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
       setProcessing(true);
       const payload = { contactUsername: contact };
 
-      const res = await fetch('http://localhost:3000/api/requests/', {
+      const res = await fetch(`${API_URL}/api/requests/`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -82,7 +83,7 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
     setProcessing(true);
     const payload = { contactUsername };
 
-    fetch('http://localhost:3000/api/requests/cancel', {
+    fetch(`${API_URL}/api/requests/cancel`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -114,7 +115,7 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
     setProcessing(true);
     const payload = { contactUsername: pendingReq.username, status };
 
-    fetch('http://localhost:3000/api/requests/', {
+    fetch(`${API_URL}/api/requests/`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

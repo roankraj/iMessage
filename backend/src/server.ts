@@ -256,8 +256,6 @@ const db: string =
         .MONGODB_URI!.replace('<db_password>', process.env.MONGODB_PASSWORD!)
         .replace('<db_username>', process.env.MONGODB_USERNAME!);
 
-// const db: string = 'mongodb://127.0.0.1:27017/iMessage';
-
 if (!db) console.log('DB URI missing');
 
 mongoose
