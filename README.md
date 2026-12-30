@@ -192,8 +192,6 @@ showErrorSuccess('Cannot reach the server', 'bg-red-700');
 
 ## Known limitations
 
-- Server, client, database, and verification link URLs are hard-coded to local addresses
-- A joined group appears in the sidebar only after a reload
 - The sender of a contact request sees the new contact only after a reload
 - If the verification email fails, signup returns an error but the account is still created
 - Rate limit buckets reset on restart, and behind a reverse proxy all users share one bucket
