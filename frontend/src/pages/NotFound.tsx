@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 function NotFound() {
   return (
     <div className="flex flex-col m-auto w-full h-screen items-center justify-center bg-[#151515]">
@@ -9,13 +11,13 @@ function NotFound() {
       <span className="mt-10 text-2xl font-light text-[#dddddd]">
         Page Not Found
       </span>
-      <a
-        href="http://localhost:5173/"
+      <Link
+        to="/"
         className="bg-[#001DDA] text-3xl flex gap-3 items-center justify-center rounded-full p-6 py-3 hover:cursor-pointer hover:brightness-110 mt-17"
       >
         <span>Take me home</span>
         <ion-icon name="arrow-forward-outline"></ion-icon>
-      </a>
+      </Link>
     </div>
   );
 }

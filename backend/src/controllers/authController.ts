@@ -12,6 +12,8 @@ export const sendToken = (res: Response, _id: string) => {
   res.cookie('token', token, {
     httpOnly: true,
     maxAge: 30 * 24 * 60 * 60 * 1000,
+    secure: process.env.MODE === 'PROD',
+    sameSite: 'lax',
   });
 };
 
@@ -109,7 +111,11 @@ export const googleCallback = async (
       return res.status(400).send('Invalid OAuth request');
     }
 
-    res.clearCookie('oauth_state');
+    res.clearCookie('oauth_state', {
+      httpOnly: true,
+      secure: process.env.MODE === 'PROD',
+      sameSite: 'lax',
+    });
 
     const { tokens } = await googleClient.getToken(code);
     if (!tokens.id_token)
@@ -126,9 +132,11 @@ export const googleCallback = async (
       return res.status(401).send('Invalid Google account');
     }
 
-    let user = await Users.findOne({
-      $or: [{ googleId: payload.sub }, { email: payload.email }],
-    });
+    const email = payload.email.toLowerCase();
+
+    let user =
+      (await Users.findOne({ googleId: payload.sub })) ??
+      (await Users.findOne({ email }));
 
     const baseUsername =
       (payload.name ?? 'user')
@@ -140,11 +148,18 @@ export const googleCallback = async (
 
     if (!user) {
       user = await Users.create({
-        email: payload.email,
+        email,
         username: `${baseUsername}_${payload.sub.slice(-12)}`,
         googleId: payload.sub,
+        isVerified: true,
       });
     } else if (!user.googleId) {
+      if (!user.isVerified) {
+        user.set('password', undefined);
+        user.verifyToken = undefined;
+        user.verifyExpires = undefined;
+      }
+      user.isVerified = true;
       user.googleId = payload.sub;
       await user.save();
     }
@@ -156,6 +171,8 @@ export const googleCallback = async (
     res.cookie('token', token, {
       httpOnly: true,
       maxAge: 30 * 24 * 60 * 60 * 1000,
+      secure: process.env.MODE === 'PROD',
+      sameSite: 'lax',
     });
 
     return res.redirect(`${process.env.CLIENT_URL}/`);

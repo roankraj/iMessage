@@ -3,7 +3,6 @@ import {
   getAllUsers,
   getOneUser,
   deleteUserById,
-  getContacts,
   deleteContact,
   login,
   logout,
@@ -27,7 +26,7 @@ router.use(protect);
 router.route('/').get(restrictTo('admin'), getAllUsers);
 router.route('/me').get(getMe);
 router.route('/logout').post(logout);
-router.route('/contacts').get(getContacts).delete(deleteContact);
+router.route('/contacts').delete(deleteContact);
 router
   .route('/profile-pic')
   .post(upload.single('profilePic'), uploadProfilePic);

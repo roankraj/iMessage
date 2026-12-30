@@ -15,6 +15,9 @@ import uploadToCloudinary from '../util/uploadToCloudinary.js';
 import cloudinary from '../config/cloudinary.js';
 import mongoose from 'mongoose';
 
+const CLIENT_URL = () => process.env.CLIENT_URL ?? 'http://localhost:5173';
+const API_URL = () => process.env.API_URL ?? 'http://localhost:3000';
+
 export const verifyEmail = async (
   req: Request,
   res: Response,
@@ -50,14 +53,14 @@ export const verifyEmail = async (
     );
 
     html = html
-      .replaceAll('{{link}}', 'http://localhost:5173/welcome')
+      .replaceAll('{{link}}', `${CLIENT_URL()}/welcome`)
       .replaceAll('{{username}}', user.username);
 
     await sendEmail({
       from: 'no-reply@ronakraj.site',
       to: user.email,
       subject: 'Welcome to iMessage',
-      text: `Hi ${user.username}, welcome to iMessage. Login now at http://localhost:5173/welcome`,
+      text: `Hi ${user.username}, welcome to iMessage. Login now at ${CLIENT_URL()}/welcome`,
       html,
     });
 
@@ -74,7 +77,7 @@ const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
   user.verifyExpires = new Date(Date.now() + 1 * 60 * 60 * 1000);
   await user.save();
 
-  const link = `http://127.0.0.1:3000/api/users/verify/${token}`;
+  const link = `${API_URL()}/api/users/verify/${token}`;
   let html = await readFile(
     path.join(process.cwd(), 'src', 'templates', 'verify.html'),
     'utf-8',
@@ -85,7 +88,7 @@ const sendVerificationEmail = async (user: HydratedDocument<IUser>) => {
   await sendEmail({
     from: 'no-reply@ronakraj.site',
     to: user.email,
-    subject: 'Veriy your email',
+    subject: 'Verify your email',
     text: `Hi ${user.username}, verify your email: ${link}`,
     html,
   });
@@ -115,6 +118,18 @@ export const signup = async (
 
     if (!validator.isEmail(email))
       return res.status(400).json({ status: 'fail', message: 'Invalid email' });
+
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(username.trim()))
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Username must be 3-30 letters, numbers or underscores',
+      });
+
+    if (password.length < 8)
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Password must be at least 8 characters',
+      });
 
     const user = await Users.create({
       username: username.trim(),
@@ -169,17 +184,19 @@ export const login = async (
       });
     }
 
-    if (!user.isVerified) {
-      return res.status(403).json({
-        status: 'fail',
-        message: 'Please verify email first',
-      });
-    }
-
     if (!(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         status: 'fail',
         message: 'Incorrect email or password',
+      });
+    }
+
+    if (!user.isVerified) {
+      await sendVerificationEmail(user);
+
+      return res.status(403).json({
+        status: 'fail',
+        message: 'Please verify your email. We sent you a new link',
       });
     }
 
@@ -195,7 +212,12 @@ export const login = async (
 
 export const logout = (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.clearCookie('token');
+    res.clearCookie('token', {
+      httpOnly: true,
+      secure: process.env.MODE === 'PROD',
+      sameSite: 'lax',
+    });
+
     res.status(200).json({ status: 'success' });
   } catch (err) {
     next(err);
@@ -338,7 +360,7 @@ export const getContacts = async (
   try {
     const me = await Users.findById(req.userId).populate(
       'contacts',
-      'username email',
+      'username profilePic',
     );
 
     if (!me) {

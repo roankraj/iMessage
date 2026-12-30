@@ -69,25 +69,19 @@ function Home() {
   useEffect(() => {
     if (!user) return;
 
+    const openGroupId = user.groups[currGroup]?._id;
+    const openContactId = user.contacts[currContact]?._id;
+    const openRoom = group
+      ? openGroupId
+      : openContactId && [openContactId, user._id].sort().join('_');
+
     socket.on('receive-message', (data) => {
-      setMessages((prev) => [...prev, data]);
-
-      if (
-        !(
-          data.sender.username === user.username ||
-          (currGroup !== -1 && user.groups[currGroup]._id === data.roomId) ||
-          (currContact !== -1 &&
-            [user.contacts[currContact]._id, user._id].sort().join('_') ===
-              data.roomId)
-        )
-      ) {
-        setUnread((prev) => {
-          const updated = new Map(prev);
-          const p: number = updated.get(data.roomId) ?? 0;
-
-          updated.set(data.roomId, p + 1);
-          return updated;
-        });
+      if (data.roomId === openRoom) {
+        setMessages((prev) => [...prev, data]);
+      } else if (data.sender._id !== user._id) {
+        setUnread((prev) =>
+          new Map(prev).set(data.roomId, (prev.get(data.roomId) ?? 0) + 1),
+        );
       }
     });
 
@@ -100,6 +94,7 @@ function Home() {
     if ((!group && currContact === -1) || (group && currGroup === -1) || !user)
       return;
     setMessages([]);
+    let stale = false;
 
     fetch(
       `http://localhost:3000/api/messages/${group ? user.groups[currGroup]._id : user.contacts[currContact]._id}?type=${group ? 'group' : 'direct'}`,
@@ -121,9 +116,13 @@ function Home() {
           return;
         }
 
-        setMessages(data.data.messages);
+        if (!stale) setMessages(data.data.messages);
       })
       .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'));
+
+    return () => {
+      stale = true;
+    };
   }, [currContact, currGroup, group]);
 
   useEffect(() => {

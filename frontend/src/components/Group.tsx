@@ -79,14 +79,21 @@ function Group() {
       headers: { 'Content-Type': 'application/json' },
     })
       .then(async (res) => {
-        if (!res.ok) {
-          const data = await res.json().catch(() => null);
+        const data = await res.json();
 
+        if (!res.ok) {
           showErrorSuccess(
             data?.message || 'Something went wrong',
             'bg-red-700',
           );
           return;
+        }
+
+        if (data) {
+          setUser((prev) => {
+            if (!prev) return prev;
+            return { ...prev, groups: [...prev.groups, data.data.group] };
+          });
         }
 
         socket.emit(
@@ -101,9 +108,8 @@ function Group() {
         setIsModal(false);
         setGroup(true);
       })
-      .catch((err) => {
-        showErrorSuccess('Cannot reach the server', 'bg-red-700');
-        console.log(err);
+      .catch(() => {
+        showErrorSuccess('Something went wrong', 'bg-red-700');
       })
       .finally(() => setProcessing(false));
   };

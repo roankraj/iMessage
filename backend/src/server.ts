@@ -74,13 +74,18 @@ io.use(socketAuth);
 io.on('connection', async (socket) => {
   const userId = socket.data.userId;
 
-  const user = await Users.findById(userId).select('contacts groups');
-  if (!user) return socket.disconnect();
+  try {
+    const user = await Users.findById(userId).select('contacts groups');
+    if (!user) return socket.disconnect();
 
-  socket.join(userId);
+    socket.join(userId);
 
-  socket.join(user.contacts.map((c) => getRoomId(userId, c._id.toString())));
-  socket.join(user.groups.map((g) => g._id.toString()));
+    socket.join(user.contacts.map((c) => getRoomId(userId, c._id.toString())));
+    socket.join(user.groups.map((g) => g._id.toString()));
+  } catch (err) {
+    console.error('Socket connection error:', err);
+    return socket.disconnect();
+  }
 
   socket.on('send-message', async (data: unknown, callback: unknown) => {
     try {

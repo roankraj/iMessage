@@ -5,6 +5,7 @@ import { Users } from '../models/Users.js';
 import type { Server } from 'socket.io';
 import uploadToCloudinary from '../util/uploadToCloudinary.js';
 import cloudinary from '../config/cloudinary.js';
+import { randomBytes } from 'node:crypto';
 
 export const createGroup = async (
   req: Request,
@@ -31,6 +32,7 @@ export const createGroup = async (
         .json({ status: 'fail', message: 'Not authenticated' });
 
     const group = await Groups.create({
+      _id: new mongoose.Types.ObjectId(randomBytes(12)),
       name: name.trim(),
       participants: [req.userId],
     });
@@ -105,11 +107,11 @@ export const joinGroup = async (
       });
     }
 
-    await Groups.findByIdAndUpdate(groupId, {
-      $addToSet: {
-        participants: req.userId,
-      },
-    });
+    const group = await Groups.findByIdAndUpdate(
+      groupId,
+      { $addToSet: { participants: req.userId } },
+      { returnDocument: 'after' },
+    ).select('name groupPic');
 
     await Users.findByIdAndUpdate(req.userId, {
       $addToSet: {
@@ -117,7 +119,7 @@ export const joinGroup = async (
       },
     });
 
-    return res.status(204).end();
+    return res.status(200).json({ status: 'success', data: { group } });
   } catch (err) {
     next(err);
   }
