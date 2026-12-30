@@ -4,9 +4,9 @@ A full-stack, real-time messaging application built with React, Express, MongoDB
 
 # Screenshots
 
-<img src="assets/scr-1.png" width="45%">
-<img src="assets/scr-3.png" width="45%">
-<img src="assets/scr-2.png" width="45%">
+<img src="assets/scr-1.png" width="60%">
+<img src="assets/scr-3.png" width="60%">
+<img src="assets/scr-2.png" width="60%">
 
 # Architecture
 
