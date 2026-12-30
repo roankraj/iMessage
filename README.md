@@ -2,6 +2,16 @@
 
 A full-stack, real-time messaging application built with React, Express, MongoDB, and TypeScript. It supports email-verified accounts, contacts through friend requests, persistent groups, and both direct and group conversations over Socket.IO.
 
+# Screenshots
+
+<img src="assets/scr-1.png" width="45%">
+<img src="assets/scr-3.png" width="45%">
+<img src="assets/scr-2.png" width="45%">
+
+# Architecture
+
+<img src="assets/arch.png">
+
 ## Features
 
 - Registration, email verification, and login
