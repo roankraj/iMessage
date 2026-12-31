@@ -262,7 +262,9 @@ mongoose
   .connect(db)
   .then(() => {
     console.log('Database connected');
-    server.listen(port, () => console.log(`Running on port ${port}`));
+    server.listen(port, '0.0.0.0', () =>
+      console.log(`Running on port ${port}`),
+    );
   })
   .catch((err) => {
     console.error('Database connection failed:', err.message);
