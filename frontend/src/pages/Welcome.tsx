@@ -204,8 +204,7 @@ function Welcome({
             <div>
               <button
                 onClick={() => {
-                  window.location.href =
-                    `${API_URL}/api/auth/google`;
+                  window.location.href = `${API_URL}/api/auth/google`;
                 }}
                 className="w-full text-center bg-(--gray-3) rounded-xl p-3 text-2xl hover:cursor-pointer hover:bg-[#444444]"
               >
@@ -329,7 +328,7 @@ function Welcome({
           <div className="m-auto flex flex-col bg-[#222222] p-9 rounded-2xl border border-(--gray-6)">
             <div className="flex flex-col items-center">
               <div className="text-9xl">
-                <ion-icon name="mail"></ion-icon>
+                <ion-icon aria-hidden="true" name="mail"></ion-icon>
               </div>
               <div className="flex flex-col gap-2 items-center">
                 <span className="text-3xl font-medium">Check your email</span>

@@ -119,7 +119,7 @@ function Group() {
     <>
       <AnimatePresence mode="popLayout">
         {currModal === 'group' && (
-          <motion.div
+          <motion.dialog
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -133,7 +133,7 @@ function Group() {
               }}
               className="text-5xl absolute top-1 right-2 rotate-45 hover:cursor-pointer text-[#999999]"
             >
-              <ion-icon name="add-outline"></ion-icon>
+              <ion-icon aria-hidden="true" name="add-outline"></ion-icon>
             </button>
             <div className="flex flex-col gap-8">
               <button
@@ -169,13 +169,13 @@ function Group() {
                 </div>
               </button>
             </div>
-          </motion.div>
+          </motion.dialog>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'createGroup' && (
-          <motion.div
+          <motion.dialog
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -189,7 +189,7 @@ function Group() {
               }}
               className="text-5xl absolute top-1 right-2 rotate-45 hover:cursor-pointer text-[#999999]"
             >
-              <ion-icon name="add-outline"></ion-icon>
+              <ion-icon aria-hidden="true" name="add-outline"></ion-icon>
             </button>
             <div className="flex flex-col gap-8">
               <button
@@ -227,13 +227,13 @@ function Group() {
                 </div>
               </button>
             </div>
-          </motion.div>
+          </motion.dialog>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'createPermaGroup' && (
-          <motion.div
+          <motion.dialog
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -254,7 +254,7 @@ function Group() {
             </button>
             <div className="flex gap-8 items-center">
               <div className="text-6xl bg-[#3030E2] p-3 flex items-center justify-center rounded-3xl text-[#00061B]">
-                <ion-icon name="people"></ion-icon>
+                <ion-icon aria-hidden="true" name="people"></ion-icon>
               </div>
               <div className="flex flex-col gap-1">
                 <h1 className="text-4xl">Create a group</h1>
@@ -294,13 +294,13 @@ function Group() {
                 </fieldset>
               </form>
             </div>
-          </motion.div>
+          </motion.dialog>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'createTempGroup' && (
-          <motion.div
+          <motion.dialog
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -337,13 +337,13 @@ function Group() {
                 </button>
               </div>
             </form>
-          </motion.div>
+          </motion.dialog>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'joinGroup' && (
-          <motion.div
+          <motion.dialog
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -407,7 +407,7 @@ function Group() {
                 </fieldset>
               </form>
             </div>
-          </motion.div>
+          </motion.dialog>
         )}
       </AnimatePresence>
     </>

@@ -47,7 +47,7 @@ function Home() {
   const [currModal, setCurrModal] = useState<modal>(null);
 
   const [pendingRequets, setPendingRequests] = useState<RequestItem[]>([]);
-  const [messages, setMessages] = useState<message[]>([]);
+  const [messages, setMessages] = useState<message[] | null>(null);
   const [unread, setUnread] = useState<Map<string, number>>(new Map());
   const showErrorSuccess = useErrorSuccess();
 
@@ -78,7 +78,11 @@ function Home() {
 
     socket.on('receive-message', (data) => {
       if (data.roomId === openRoom) {
-        setMessages((prev) => [...prev, data]);
+        setMessages((prev) => {
+          if (!prev) return prev;
+
+          return [...prev, data];
+        });
       } else if (data.sender._id !== user._id) {
         setUnread((prev) =>
           new Map(prev).set(data.roomId, (prev.get(data.roomId) ?? 0) + 1),
@@ -94,8 +98,11 @@ function Home() {
   useEffect(() => {
     if ((!group && currContact === -1) || (group && currGroup === -1) || !user)
       return;
-    setMessages([]);
+    setMessages(null);
     let stale = false;
+
+    // const fetchData = async () => {
+    //   await new Promise((resolve) => setTimeout(resolve, 3000));
 
     fetch(
       `${API_URL}/api/messages/${group ? user.groups[currGroup]._id : user.contacts[currContact]._id}?type=${group ? 'group' : 'direct'}`,
@@ -120,6 +127,9 @@ function Home() {
         if (!stale) setMessages(data.data.messages);
       })
       .catch(() => showErrorSuccess('Cannot reach the server', 'bg-red-700'));
+    // };
+
+    // fetchData();
 
     return () => {
       stale = true;

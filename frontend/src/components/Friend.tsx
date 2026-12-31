@@ -172,7 +172,7 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
               }}
               className="text-[#aaaaaa] rotate-45 top-1 right-1.5 absolute text-5xl hover:cursor-pointer"
             >
-              <ion-icon name="add"></ion-icon>
+              <ion-icon aria-hidden="true" name="add"></ion-icon>
             </button>
             <div className="flex bg-black justify-between rounded-full text-2xl p-3 gap-10">
               <button
@@ -226,7 +226,7 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                       className="size-16 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-4xl hover:cursor-pointer hover:brightness-125"
                     >
                       <span className="flex -rotate-30 translate-x-0.5 -translate-y-0.5">
-                        <ion-icon name="send"></ion-icon>
+                        <ion-icon aria-hidden="true" name="send"></ion-icon>
                       </span>
                     </button>
                   </div>
@@ -246,7 +246,10 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                             key={index}
                             className="flex text-6xl items-center gap-7"
                           >
-                            <ion-icon name="person-circle"></ion-icon>
+                            <ion-icon
+                              aria-hidden="true"
+                              name="person-circle"
+                            ></ion-icon>
                             <span className="flex-1 text-4xl">
                               {pendingRequest.receiver.username}
                             </span>
@@ -281,6 +284,7 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                         {pendingRequest.sender.profilePic &&
                         pendingRequest.sender.profilePic.url ? (
                           <img
+                            alt=""
                             className="size-13 rounded-full"
                             src={`${pendingRequest.sender.profilePic.url}`}
                           />
