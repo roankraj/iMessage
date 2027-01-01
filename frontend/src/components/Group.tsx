@@ -119,14 +119,20 @@ function Group() {
     <>
       <AnimatePresence mode="popLayout">
         {currModal === 'group' && (
-          <motion.dialog
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            id="add-group"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create or join a group"
             className="bg-(--bg) border border-(--gray-2) p-15 pb-11 rounded-3xl w-[35%] relative"
           >
             <button
+              type="button"
+              aria-label="close add group"
               onClick={() => {
                 setIsModal(false);
                 setCurrModal(null);
@@ -169,20 +175,25 @@ function Group() {
                 </div>
               </button>
             </div>
-          </motion.dialog>
+          </motion.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'createGroup' && (
-          <motion.dialog
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose group type"
             className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pb-11 rounded-3xl w-[35%] relative"
           >
             <button
+              type="button"
+              aria-label="close add group"
               onClick={() => {
                 setIsModal(false);
                 setCurrModal(null);
@@ -227,20 +238,25 @@ function Group() {
                 </div>
               </button>
             </div>
-          </motion.dialog>
+          </motion.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'createPermaGroup' && (
-          <motion.dialog
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create a permanent group"
             className="bg-(--bg) border border-(--gray-2) rounded-2xll pl-15 pt-14 py-11 pr-10 rounded-3xl w-[35%] flex flex-col gap-12 relative"
           >
             <button
+              type="button"
+              aria-label="close add group"
               onClick={() => {
                 setIsModal(false);
                 setCurrModal(null);
@@ -277,13 +293,19 @@ function Group() {
                   disabled={processing}
                   className="flex items-center text-3xl gap-5"
                 >
+                  <label htmlFor="group-name-input" className="sr-only">
+                    Type the group name
+                  </label>
+
                   <input
+                    id="group-name-input"
                     value={groupName}
                     onChange={(e) => setGroupName(e.target.value)}
                     className="border-none outline-none bg-[#333333] rounded-2xl p-3 px-4 flex-1"
                   ></input>
                   <button
                     type="submit"
+                    aria-label="create permanent group"
                     className="size-15 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-white text-5xl [--ionicon-stroke-width:44px] hover:cursor-pointer hover:brightness-125"
                   >
                     <ion-icon
@@ -294,17 +316,20 @@ function Group() {
                 </fieldset>
               </form>
             </div>
-          </motion.dialog>
+          </motion.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'createTempGroup' && (
-          <motion.dialog
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create a temporary group"
             className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 pt-12 py-11 rounded-3xl w-[35%] flex flex-col gap-6"
           >
             <span className="text-3xl">
@@ -314,17 +339,21 @@ function Group() {
               onSubmit={(e) => e.preventDefault()}
               className="text-3xl flex flex-col gap-6"
             >
+              <label htmlFor="group-code" className="sr-only">
+                Type the group code
+              </label>
               <input
+                id="group-code"
                 placeholder="Group Code"
                 className="border border-(--gray-3) w-full p-5 py-4 rounded-xl"
               ></input>
               <div className="ml-auto flex items-center text-2xl gap-4">
                 <button
+                  type="button"
                   onClick={() => {
                     setIsModal(false);
                     setCurrModal(null);
                   }}
-                  type="button"
                   className="bg-[#222222] p-2 px-5 rounded-lg hover:cursor-pointer hover:bg-[#1e1e1e]"
                 >
                   Cancel
@@ -337,20 +366,25 @@ function Group() {
                 </button>
               </div>
             </form>
-          </motion.dialog>
+          </motion.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
         {currModal === 'joinGroup' && (
-          <motion.dialog
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Join a group"
             className="bg-(--bg) border border-(--gray-2) rounded-2xll pl-15 pt-14 py-11 pr-10 rounded-3xl w-[35%] flex flex-col gap-12 relative"
           >
             <button
+              type="button"
+              aria-label="close add group"
               onClick={() => {
                 setIsModal(false);
                 setCurrModal(null);
@@ -390,13 +424,18 @@ function Group() {
                   disabled={processing}
                   className="flex items-center text-3xl gap-5"
                 >
+                  <label htmlFor="join-group-input" className="sr-only">
+                    Enter the group code
+                  </label>
                   <input
+                    id="join-group-input"
                     value={groupId}
                     onChange={(e) => setGroupId(e.target.value)}
                     className="border-none outline-none bg-[#333333] rounded-2xl p-3 px-4 flex-1"
                   ></input>
                   <button
                     type="submit"
+                    aria-label="join group"
                     className="size-15 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-white text-5xl [--ionicon-stroke-width:44px] hover:cursor-pointer hover:brightness-125"
                   >
                     <ion-icon
@@ -407,7 +446,7 @@ function Group() {
                 </fieldset>
               </form>
             </div>
-          </motion.dialog>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

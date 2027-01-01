@@ -32,21 +32,32 @@ export function ErrorSuccessProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
+  const isError = /\bred\b/i.test(errorSuccessMessage?.color ?? '');
+
   return (
     <ErrorSuccessContext.Provider value={showErrorSuccess}>
       {children}
+      <div role="alert" className="sr-only">
+        {errorSuccessMessage &&
+          isError &&
+          `Error: ${errorSuccessMessage.message}`}
+      </div>
+      <div role="status" className="sr-only">
+        {errorSuccessMessage && !isError && errorSuccessMessage.message}
+      </div>
       <AnimatePresence>
         {errorSuccessMessage && (
           <motion.div
+            aria-hidden="true"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
             className={`${errorSuccessMessage.color} text-2xl top-15 left-1/2 absolute -translate-x-1/2 p-5 py-2 rounded-sm`}
           >
-            {/\bred\b/i.test(errorSuccessMessage.color)
+            {isError
               ? `Error: ${errorSuccessMessage.message}`
-              : 'success'}
+              : errorSuccessMessage.message}
           </motion.div>
         )}
       </AnimatePresence>

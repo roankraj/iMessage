@@ -159,6 +159,8 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
       <AnimatePresence mode="popLayout">
         {currModal === 'addFriend' && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -166,6 +168,8 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
             className="bg-(--bg) border border-(--gray-2) rounded-2xll p-15 py-11 pt-18 rounded-3xl w-[48%] h-180 flex flex-col gap-6 relative"
           >
             <button
+              type="button"
+              aria-label="close dialog"
               onClick={() => {
                 setIsModal(false);
                 setCurrModal(null);
@@ -176,12 +180,14 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
             </button>
             <div className="flex bg-black justify-between rounded-full text-2xl p-3 gap-10">
               <button
+                type="button"
                 onClick={() => setSelected(0)}
                 className={`${selected == 0 ? 'bg-[#3a3a3a] text-white' : 'text-[#d5d5d5]'} rounded-full p-2 py-3 font-medium flex-1/2 hover:cursor-pointer`}
               >
                 Add Friend
               </button>
               <button
+                type="button"
                 onClick={() => setSelected(1)}
                 className={`${selected == 1 ? 'bg-[#3a3a3a]' : 'text-[#d5d5d5]'} rounded-full p-2 py-3 font-medium flex-1/2 hover:cursor-pointer relative`}
               >
@@ -215,12 +221,18 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                     Please enter the username to send friend request
                   </span>
                   <div className="flex  text-3xl justify-between gap-4">
+                    <label htmlFor="friend-username-input" className="sr-only">
+                      Enter the friend username
+                    </label>
                     <input
+                      id="friend-username-input"
+                      autoComplete="off"
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
                       className="flex-9/10 bg-(--gray-3) border-none outline-none rounded-2xl p-3"
                     ></input>
                     <button
+                      aria-label="send friend request"
                       disabled={processing}
                       type="submit"
                       className="size-16 shrink-0 flex items-center justify-center rounded-full bg-[#3030E2] text-4xl hover:cursor-pointer hover:brightness-125"
@@ -238,11 +250,11 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                     </h2>
                   )}
 
-                  <div className="flex flex-col gap-8">
+                  <ul className="flex flex-col gap-8">
                     {pendingRequets.map(
                       (pendingRequest: RequestItem, index) =>
                         pendingRequest.receiver.username !== user.username && (
-                          <div
+                          <li
                             key={index}
                             className="flex text-6xl items-center gap-7"
                           >
@@ -254,6 +266,8 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                               {pendingRequest.receiver.username}
                             </span>
                             <button
+                              type="button"
+                              aria-label={`cancel friend request to ${pendingRequest.receiver.username}`}
                               disabled={processing}
                               onClick={() =>
                                 handleCancelRequest(
@@ -264,20 +278,20 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                             >
                               Cancel
                             </button>
-                          </div>
+                          </li>
                         ),
                     )}
-                  </div>
+                  </ul>
                 </div>
               </div>
             )}
 
             {selected == 1 && (
-              <div className="flex flex-col gap-8 mt-10 overflow-y-auto min-h-0 scrollbar scrollbar-thumb-gray-700 scrollbar-track-transparen">
+              <ul className="flex flex-col gap-8 mt-10 overflow-y-auto min-h-0 scrollbar scrollbar-thumb-gray-700 scrollbar-track-transparent">
                 {pendingRequets.map(
                   (pendingRequest: RequestItem, index) =>
                     pendingRequest.receiver.username === user.username && (
-                      <div
+                      <li
                         key={index}
                         className="flex text-6xl items-center gap-7"
                       >
@@ -299,6 +313,8 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                         </span>
                         <div className="flex gap-9">
                           <button
+                            type="button"
+                            aria-label={`Accept request from ${pendingRequest.sender.username}`}
                             disabled={processing}
                             onClick={() =>
                               handleAcceptRejectRequest(
@@ -311,6 +327,8 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                             Accept
                           </button>
                           <button
+                            type="button"
+                            aria-label={`Decline request from ${pendingRequest.sender.username}`}
                             disabled={processing}
                             onClick={() =>
                               handleAcceptRejectRequest(
@@ -323,10 +341,10 @@ function Friend({ setPendingRequests, pendingRequets }: FriendProps) {
                             Decline
                           </button>
                         </div>
-                      </div>
+                      </li>
                     ),
                 )}
-              </div>
+              </ul>
             )}
           </motion.div>
         )}

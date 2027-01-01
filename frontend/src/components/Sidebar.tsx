@@ -337,8 +337,10 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
 
         <AnimatePresence mode="popLayout">
           {showProfilePopup && (
-            <motion.dialog
+            <motion.div
               id="profile-dialog"
+              role="dialog"
+              aria-label="profile"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0, opacity: 0 }}
@@ -399,7 +401,7 @@ function Sidebar({ pendingRequets, unread, setUnread }: props) {
               >
                 <ion-icon aria-hidden="true" name="power-outline"></ion-icon>
               </button>
-            </motion.dialog>
+            </motion.div>
           )}
         </AnimatePresence>
 

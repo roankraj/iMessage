@@ -5,6 +5,10 @@ import { useNavigate } from 'react-router';
 import { useErrorSuccess } from '../context/ErrorSuccessContext';
 import { API_URL } from '../config';
 
+function focusOnMount(element: HTMLElement | null) {
+  element?.focus();
+}
+
 interface UserForm {
   username?: string;
   email: string;
@@ -101,39 +105,47 @@ function Welcome({
   return (
     <div className="bg-(--bg) w-full h-screen flex min-w-0 relative">
       <div className="bg-(--bg-dark) flex flex-col w-1/4 min-w-104 border-r border-(--gray-6)">
-        <div className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</div>
-        <ul className="mt-10 flex flex-col ml-9 text-3xl gap-5">
-          <li>
-            <button
-              onClick={() => {
-                setSelected(0);
-                setPassHidden(true);
-              }}
-              className={`flex items-center w-[90%] gap-9 hover:cursor-pointer p-3 rounded-2xl ${selected == 0 ? 'bg-[#6128c4]' : 'hover:bg-(--gray-3)'}`}
-            >
-              <ion-icon
-                name={selected === 0 ? 'log-in' : 'log-in-outline'}
-                className="text-6xl"
-              ></ion-icon>
-              <span>Login</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => {
-                setSelected(1);
-                setPassHidden(true);
-              }}
-              className={`flex items-center w-[90%] gap-9 hover:cursor-pointer p-3 rounded-2xl ${selected == 1 ? 'bg-[#6128c4]' : 'hover:bg-(--gray-3)'}`}
-            >
-              <ion-icon
-                name={selected === 1 ? 'time' : 'time-outline'}
-                className="text-6xl"
-              ></ion-icon>
-              <span>Group</span>
-            </button>
-          </li>
-        </ul>
+        <h1 className="text-6xl font-semibold py-5 pl-9 h-fit">iMessage</h1>
+        <nav>
+          <ul className="mt-10 flex flex-col ml-9 text-3xl gap-5">
+            <li>
+              <button
+                type="button"
+                aria-current={selected === 0 ? 'page' : undefined}
+                aria-label="login"
+                onClick={() => {
+                  setSelected(0);
+                  setPassHidden(true);
+                }}
+                className={`flex items-center w-[90%] gap-9 hover:cursor-pointer p-3 rounded-2xl ${selected == 0 ? 'bg-[#6128c4]' : 'hover:bg-(--gray-3)'}`}
+              >
+                <ion-icon
+                  name={selected === 0 ? 'log-in' : 'log-in-outline'}
+                  className="text-6xl"
+                ></ion-icon>
+                <span>Login</span>
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                aria-current={selected === 1 ? 'page' : undefined}
+                aria-label="join group"
+                onClick={() => {
+                  setSelected(1);
+                  setPassHidden(true);
+                }}
+                className={`flex items-center w-[90%] gap-9 hover:cursor-pointer p-3 rounded-2xl ${selected == 1 ? 'bg-[#6128c4]' : 'hover:bg-(--gray-3)'}`}
+              >
+                <ion-icon
+                  name={selected === 1 ? 'time' : 'time-outline'}
+                  className="text-6xl"
+                ></ion-icon>
+                <span>Group</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {selected == 0 && (
@@ -147,8 +159,9 @@ function Welcome({
               className="text-2xl flex flex-col gap-6"
             >
               <div className="flex flex-col gap-2">
-                <label>Email</label>
+                <label htmlFor="login-email-input">Email</label>
                 <input
+                  id="login-email-input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   type="email"
@@ -157,9 +170,10 @@ function Welcome({
                 ></input>
               </div>
               <div className="flex flex-col gap-2">
-                <label>Password</label>
+                <label htmlFor="login-password-input">Password</label>
                 <div className="flex items-center bg-(--gray-3) rounded-xl p-3 px-4">
                   <input
+                    id="login-password-input"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     type={passHidden ? 'password' : 'text'}
@@ -167,6 +181,7 @@ function Welcome({
                   ></input>
                   <button
                     type="button"
+                    aria-label={`${passHidden ? 'show' : 'hide'} password`}
                     onClick={() => setPassHidden(!passHidden)}
                     className="flex items-center justify-center hover:cursor-pointer text-gray-300"
                   >
@@ -214,24 +229,30 @@ function Welcome({
           </div>
         )}
 
-        {selected == 1 && (
-          <div className="m-auto translate-y-13 flex flex-col w-[38%] text-2xl">
+        {selected === 1 && (
+          <div
+            aria-describedby="temp-group-info"
+            className="m-auto translate-y-13 flex flex-col w-[38%] text-2xl"
+          >
             <form
               onSubmit={(e) => {
                 e.preventDefault();
               }}
               className=" flex flex-col"
             >
-              <label className="text-3xl mb-5">
+              <label className="text-3xl mb-5" htmlFor="group-code-input">
                 Please enter the safe code of the group
               </label>
               <div className="flex bg-(--gray-3) p-3 rounded-xl">
                 <input
+                  aria-describedby="temp-group-info"
+                  id="group-code-input"
                   type={passHidden ? 'password' : 'text'}
                   className="border-none outline-none w-full"
                 ></input>
                 <button
                   type="button"
+                  aria-label={`${passHidden ? 'show' : 'hide'} code`}
                   onClick={() => setPassHidden(!passHidden)}
                   className="flex items-center justify-center hover:cursor-pointer text-gray-300"
                 >
@@ -240,20 +261,24 @@ function Welcome({
                   ></ion-icon>
                 </button>
               </div>
-              <button className="bg-[#3030E2] hover:cursor-pointer mt-10 hover:brightness-110 p-3 rounded-xl">
+              <button
+                type="submit"
+                className="bg-[#3030E2] hover:cursor-pointer mt-10 hover:brightness-110 p-3 rounded-xl"
+              >
                 Next
               </button>
             </form>
             <div className="mt-20 flex items-start gap-4 bg-[rgba(33,39,204,0.4)] p-4 rounded-xl">
               <ion-icon
+                aria-hidden="true"
                 name="alert-circle-outline"
                 className="w-8 h-8 shrink-0"
               ></ion-icon>
-              <div>
+              <p id="temp-group-info">
                 This is a temporary group and will be deleted after everyone
                 disconnects. The safe code will be needed by users to join the
                 group. No logins needed.
-              </div>
+              </p>
             </div>
           </div>
         )}
@@ -274,8 +299,9 @@ function Welcome({
               className="text-2xl flex flex-col gap-6"
             >
               <div className="flex flex-col gap-2">
-                <label>Username</label>
+                <label htmlFor="username-input">Username</label>
                 <input
+                  id="username-input"
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -283,8 +309,9 @@ function Welcome({
                 ></input>
               </div>
               <div className="flex flex-col gap-2">
-                <label>Email</label>
+                <label htmlFor="signup-email-input">Email</label>
                 <input
+                  id="signup-email-input"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -292,9 +319,10 @@ function Welcome({
                 ></input>
               </div>
               <div className="flex flex-col gap-2">
-                <label>Password</label>
+                <label htmlFor="signup-password-input">Password</label>
                 <div className="flex items-center bg-(--gray-3) rounded-xl p-3 px-4">
                   <input
+                    id="signup-password-input"
                     type={passHidden ? 'password' : 'text'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -302,6 +330,7 @@ function Welcome({
                   ></input>
                   <button
                     type="button"
+                    aria-label={`${passHidden ? 'show' : 'hide'} password`}
                     onClick={() => setPassHidden(!passHidden)}
                     className="flex items-center justify-center hover:cursor-pointer text-gray-300"
                   >
@@ -331,17 +360,28 @@ function Welcome({
                 <ion-icon aria-hidden="true" name="mail"></ion-icon>
               </div>
               <div className="flex flex-col gap-2 items-center">
-                <span className="text-3xl font-medium">Check your email</span>
-                <span className="text-2xl ">
+                <h1
+                  ref={focusOnMount}
+                  tabIndex={-1}
+                  aria-describedby="verify-message"
+                  className="text-3xl font-medium outline-none"
+                >
+                  Check your email
+                </h1>
+                <span id="verify-message" className="text-2xl">
                   {`We sent a verification link to ${email}`}
                 </span>
               </div>
             </div>
-            <button className="bg-[#001DDA] hover:brightness-110 rounded-xl p-3 text-2xl mt-12 hover:cursor-pointer">
+            <button
+              type="button"
+              className="bg-[#001DDA] hover:brightness-110 rounded-xl p-3 text-2xl mt-12 hover:cursor-pointer"
+            >
               Resend Email
             </button>
             <AnimatePresence>
               <motion.button
+                type="button"
                 whileHover={{ scale: 1.05 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => {
